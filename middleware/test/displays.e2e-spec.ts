@@ -2,6 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { anonymousWriteHeaders } from './fixtures/anonymous';
 import { AppModule } from '../src/app/app.module';
 import { DatabaseService } from '../src/modules/database/database.service';
 import { SanitizeInterceptor } from '../src/modules/common/interceptors/sanitize.interceptor';
@@ -41,6 +43,7 @@ describe('Displays (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.use(cookieParser());
     
     // Apply same configuration as main.ts
     app.use(helmet({
@@ -150,6 +153,7 @@ describe('Displays (e2e)', () => {
           ...testDisplay,
           deviceId: `device-unauth-${Date.now()}`,
         })
+        .set(anonymousWriteHeaders)
         .expect(401);
     });
 
@@ -346,6 +350,7 @@ describe('Displays (e2e)', () => {
         .send({
           name: 'Unauthorized Update',
         })
+        .set(anonymousWriteHeaders)
         .expect(401);
     });
   });
@@ -397,6 +402,7 @@ describe('Displays (e2e)', () => {
     it('should reject deletion without auth token', () => {
       return request(app.getHttpServer())
         .delete(`/api/displays/${displayId}`)
+        .set(anonymousWriteHeaders)
         .expect(401);
     });
   });

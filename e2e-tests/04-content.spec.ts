@@ -30,6 +30,34 @@ test.describe('Content Management', () => {
     await expect(authenticatedPage.locator('input').first()).toBeVisible();
   });
 
+  test('uploads an image and downloads the original bytes', async ({ authenticatedPage: page }) => {
+    const name = `upload-${Date.now()}`;
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64',
+    );
+    await page.goto('/dashboard/content');
+    await page.getByRole('button', { name: /upload content/i }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('input[type=file]').setInputFiles({
+      name: `${name}.png`, mimeType: 'image/png', buffer: png,
+    });
+    const uploaded = page.waitForResponse(res =>
+      res.url().endsWith('/content/upload') && res.request().method() === 'POST',
+    );
+    await dialog.getByRole('button', { name: 'Upload 1 File' }).click();
+    const response = await uploaded;
+    expect(response.status(), await response.text()).toBe(201);
+    const { data: { content } } = await response.json();
+    expect(content).toMatchObject({ name, type: 'image', fileSize: png.length });
+    await expect(dialog).toBeHidden();
+    await page.reload();
+    await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
+    const download = await page.request.get(`http://localhost:3000/api/v1/content/${content.id}/download`);
+    expect(download.status()).toBe(200);
+    expect(await download.body()).toEqual(png);
+  });
+
   test('should create URL-based content', async ({ authenticatedPage }) => {
     await authenticatedPage.goto('/dashboard/content');
     await authenticatedPage.waitForLoadState('networkidle');

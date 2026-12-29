@@ -1,50 +1,30 @@
-# Dockerfile for Web Dashboard
 FROM node:22-alpine AS builder
-
 WORKDIR /app
-
-# Install pnpm
-RUN npm install -g pnpm@9
-
-# Copy package files
+RUN npm install -g pnpm@10.28.2
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches ./patches
 COPY web/package.json ./web/
 COPY packages/shared/package.json ./packages/shared/
-
-# Install dependencies
-RUN pnpm install --frozen-lockfile
-
-# Copy source code
+COPY packages/database/package.json ./packages/database/
+RUN PUPPETEER_SKIP_DOWNLOAD=1 pnpm install --frozen-lockfile
 COPY web ./web
 COPY packages/shared ./packages/shared
-COPY tsconfig.base.json ./
-COPY nx.json ./
+COPY tsconfig.base.json tsconfig.json nx.json ./
 
-# Build the application
-RUN cd web && pnpm build
+# Public origins are embedded at build time, like the release CI artifact.
+ARG NEXT_PUBLIC_API_URL=https://vizora.cloud
+ARG NEXT_PUBLIC_SOCKET_URL=https://vizora.cloud
+ARG BACKEND_URL=http://middleware:3000
+ENV VIZORA_STANDALONE=true NEXT_TELEMETRY_DISABLED=1 NX_DAEMON=false
+RUN pnpm --filter @vizora/web build
 
-# Production image
 FROM node:22-alpine
-
 WORKDIR /app
-
-# Copy built application
-COPY --from=builder /app/web/.next ./.next
-COPY --from=builder /app/web/public ./public
-COPY --from=builder /app/web/package.json ./
-COPY --from=builder /app/web/next.config.js ./
-
-# Install production dependencies
-RUN npm install next react react-dom --omit=dev
-
-# Create non-root user
-RUN addgroup --system --gid 1001 vizora && \
-    adduser --system --uid 1001 --ingroup vizora vizora
-RUN chown -R vizora:vizora /app
-USER vizora
-
+ENV NODE_ENV=production PORT=3001 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
+COPY --from=builder --chown=node:node /app/web/.next/standalone ./
+COPY --from=builder --chown=node:node /app/web/.next/static ./web/.next/static
+COPY --from=builder --chown=node:node /app/web/public ./web/public
+USER node
 EXPOSE 3001
-
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD node -e "require('http').get('http://localhost:3001', (r) => { process.exit(r.statusCode < 400 ? 0 : 1) }).on('error', () => process.exit(1))"
-
-CMD ["npm", "start"]
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD node -e "fetch('http://127.0.0.1:3001/login').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+CMD ["node", "web/server.js"]

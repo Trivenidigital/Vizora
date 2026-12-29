@@ -37,7 +37,9 @@ export class StorageService implements OnModuleInit {
     const port = this.configService.get<number>('MINIO_PORT') || 9000;
     const accessKey = this.configService.get<string>('MINIO_ACCESS_KEY');
     const secretKey = this.configService.get<string>('MINIO_SECRET_KEY');
-    const useSSL = this.configService.get<string>('MINIO_USE_SSL') === 'true';
+    // Validated Nest configuration is boolean. Raw environment providers use strings.
+    const ssl = this.configService.get<boolean | string>('MINIO_USE_SSL');
+    const useSSL = ssl === true || ssl === 'true';
 
     // Check for required configuration
     if (!endpoint || !accessKey || !secretKey) {

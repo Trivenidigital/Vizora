@@ -1,11 +1,12 @@
 // Admin API methods
 
 import type {
-  AdminPlan, Promotion, AdminOrganization, AdminUser,
+  PaginatedResponse, AdminPlan, Promotion, AdminOrganization, AdminUser,
   PlatformStats, SystemConfig, AdminAuditLog,
   SystemAnnouncement, IpBlocklistEntry, PlatformHealth,
 } from '../types';
 import { ApiClient } from './client';
+import { fetchAllPaginated } from './pagination';
 
 declare module './client' {
   interface ApiClient {
@@ -57,7 +58,9 @@ declare module './client' {
 
 // Admin - Plans
 ApiClient.prototype.getAdminPlans = async function (): Promise<AdminPlan[]> {
-  return this.request<AdminPlan[]>('/admin/plans');
+  return fetchAllPaginated<AdminPlan>(({ page, limit }) =>
+    this.request<PaginatedResponse<AdminPlan>>(`/admin/plans?page=${page}&limit=${limit}`),
+  );
 };
 
 ApiClient.prototype.createPlan = async function (data: Partial<AdminPlan>): Promise<AdminPlan> {
@@ -82,7 +85,9 @@ ApiClient.prototype.deletePlan = async function (id: string): Promise<void> {
 
 // Admin - Promotions
 ApiClient.prototype.getAdminPromotions = async function (): Promise<Promotion[]> {
-  return this.request<Promotion[]>('/admin/promotions');
+  return fetchAllPaginated<Promotion>(({ page, limit }) =>
+    this.request<PaginatedResponse<Promotion>>(`/admin/promotions?page=${page}&limit=${limit}`),
+  );
 };
 
 ApiClient.prototype.createPromotion = async function (data: Partial<Promotion>): Promise<Promotion> {
@@ -188,7 +193,9 @@ ApiClient.prototype.getHealthMonitorMetrics = async function (): Promise<Record<
 
 // Admin - Config
 ApiClient.prototype.getSystemConfigs = async function (): Promise<SystemConfig[]> {
-  return this.request<SystemConfig[]>('/admin/config');
+  return fetchAllPaginated<SystemConfig>(({ page, limit }) =>
+    this.request<PaginatedResponse<SystemConfig>>(`/admin/config?page=${page}&limit=${limit}`),
+  );
 };
 
 ApiClient.prototype.updateSystemConfig = async function (key: string, value: string | number | boolean): Promise<void> {
@@ -222,7 +229,9 @@ ApiClient.prototype.unblockIp = async function (id: string): Promise<void> {
 
 // Admin - Announcements
 ApiClient.prototype.getAnnouncements = async function (): Promise<SystemAnnouncement[]> {
-  return this.request<SystemAnnouncement[]>('/admin/announcements');
+  return fetchAllPaginated<SystemAnnouncement>(({ page, limit }) =>
+    this.request<PaginatedResponse<SystemAnnouncement>>(`/admin/announcements?page=${page}&limit=${limit}`),
+  );
 };
 
 ApiClient.prototype.createAnnouncement = async function (data: Partial<SystemAnnouncement>): Promise<SystemAnnouncement> {

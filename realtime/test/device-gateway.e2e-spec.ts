@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { hashDeviceToken } from '../src/gateways/device-token-hash';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -42,19 +44,6 @@ describe('DeviceGateway (E2E)', () => {
     deviceId = 'test-device-001';
     deviceIdentifier = `TEST-DEVICE-001-${Date.now()}`;
     organizationId = 'test-org-001';
-    deviceToken = jwtService.sign(
-      {
-        sub: deviceId,
-        deviceIdentifier,
-        organizationId,
-        type: 'device',
-      },
-      {
-        secret: process.env.DEVICE_JWT_SECRET,
-        expiresIn: '1h',
-      }
-    );
-
     // Seed the org + display rows the gateway's handleConnection requires.
     // Without these, findUnique({id: deviceId}) returns null and the
     // gateway disconnects the socket immediately, causing every test that
@@ -80,6 +69,19 @@ describe('DeviceGateway (E2E)', () => {
         status: 'offline',
       },
       update: { deviceIdentifier, organizationId, status: 'offline' },
+    });
+  });
+
+  // Each case gets a paired credential. Sharing a token across the suite
+  // trips the gateway's per-token reconnect limit and can trigger rotation.
+  beforeEach(async () => {
+    deviceToken = jwtService.sign(
+      { sub: deviceId, deviceIdentifier, organizationId, type: 'device', jti: randomUUID() },
+      { secret: process.env.DEVICE_JWT_SECRET, expiresIn: '90d' },
+    );
+    await databaseService.display.update({
+      where: { id: deviceId },
+      data: { jwtToken: hashDeviceToken(deviceToken) },
     });
   });
 
@@ -178,11 +180,8 @@ describe('DeviceGateway (E2E)', () => {
         auth: {},
       });
 
-      client.on('connect', () => {
-        done(new Error('Should not connect without token'));
-      });
-
-      client.once('disconnect', () => {
+      client.once('disconnect', (reason) => {
+        expect(reason).toBe('io server disconnect');
         expect(client.connected).toBe(false);
         done();
       });
@@ -200,7 +199,8 @@ describe('DeviceGateway (E2E)', () => {
         done(new Error('Should not connect with invalid token'));
       });
 
-      client.once('disconnect', () => {
+      client.once('connect_error', (error) => {
+        expect(error).toMatchObject({ data: { code: 'AUTH_INVALID' } });
         expect(client.connected).toBe(false);
         done();
       });
@@ -214,7 +214,7 @@ describe('DeviceGateway (E2E)', () => {
         },
         {
           secret: process.env.DEVICE_JWT_SECRET,
-          expiresIn: '1h',
+          expiresIn: '90d',
         }
       );
 
@@ -225,11 +225,8 @@ describe('DeviceGateway (E2E)', () => {
         },
       });
 
-      client.on('connect', () => {
-        done(new Error('Should not connect with user token'));
-      });
-
-      client.once('disconnect', () => {
+      client.once('disconnect', (reason) => {
+        expect(reason).toBe('io server disconnect');
         expect(client.connected).toBe(false);
         done();
       });
@@ -244,7 +241,7 @@ describe('DeviceGateway (E2E)', () => {
       });
 
       await new Promise<void>((resolve) => {
-        client.on('connect', () => resolve());
+        client.once('config', () => resolve());
       });
 
       // Wait a bit for Redis update
@@ -269,7 +266,8 @@ describe('DeviceGateway (E2E)', () => {
         },
       });
 
-      client.on('connect', () => done());
+      client.once('connect_error', done);
+      client.once('config', () => done());
     });
 
     afterEach(() => {
@@ -295,17 +293,6 @@ describe('DeviceGateway (E2E)', () => {
       };
 
       client.emit('heartbeat', heartbeatData, (response) => {
-        // The ack is WRAPPED: handleHeartbeat returns createSuccessResponse(...), so
-        // the payload fields live under `.data`, not at the top level. This block
-        // previously asserted them at the top level — a shape the server has never
-        // produced. It never failed only because this suite does not boot in CI
-        // (the realtime e2e step is continue-on-error; it needs Prisma generate
-        // state plus a MongoDB service that no longer exists), so the contradiction
-        // sat here unexecuted. Corrected to match the contract asserted against the
-        // real handler in src/gateways/heartbeat-ack-contract.spec.ts.
-        //
-        // NOTE: unverified by execution for the same reason — this suite still does
-        // not run. If you repair it and this fails, fix the suite, not the shape.
         expect(response.success).toBe(true);
         expect(response.timestamp).toBeDefined();
         // Optional-chained: an error ack has no `data` key at all, and a clean
@@ -377,8 +364,8 @@ describe('DeviceGateway (E2E)', () => {
       });
 
       expect((response as any).success).toBe(true);
-      expect((response as any).commands).toBeDefined();
-      expect(Array.isArray((response as any).commands)).toBe(true);
+      expect((response as any).data.commands).toBeDefined();
+      expect(Array.isArray((response as any).data.commands)).toBe(true);
     });
   });
 
@@ -393,7 +380,8 @@ describe('DeviceGateway (E2E)', () => {
         },
       });
 
-      client.on('connect', () => done());
+      client.once('connect_error', done);
+      client.once('config', () => done());
     });
 
     afterEach(() => {
@@ -444,26 +432,31 @@ describe('DeviceGateway (E2E)', () => {
       }, 100);
     });
 
-    it('should handle content impression logging', (done) => {
-      const impressionData = {
-        contentId: 'content-123',
-        playlistId: 'playlist-456',
-        duration: 30000,
-        completed: true,
-        timestamp: Date.now(),
-      };
-
-      client.emit('content:impression', impressionData, (response) => {
-        expect(response.success).toBe(true);
-        expect(response.timestamp).toBeDefined();
-        done();
+    it('persists an impression, including zero progress', async () => {
+      const content = await databaseService.content.create({
+        data: { name: 'Ad', type: 'image', url: 'https://example.org/ad.jpg', organizationId },
       });
+      const playlist = await databaseService.playlist.create({
+        data: { name: 'Morning', organizationId },
+      });
+      const response = await client.timeout(3000).emitWithAck('content:impression', {
+        contentId: content.id,
+        playlistId: playlist.id,
+        duration: 0,
+        completionPercentage: 0,
+        timestamp: Date.now(),
+      });
+      expect(response).toMatchObject({ success: true, timestamp: expect.anything() });
+      const saved = await databaseService.contentImpression.findFirst({
+        where: { contentId: content.id, displayId: deviceId, organizationId },
+      });
+      expect(saved).toMatchObject({ playlistId: playlist.id, duration: 0, completionPercentage: 0 });
     });
 
     it('should handle content error logging', (done) => {
       const errorData = {
         contentId: 'content-123',
-        errorType: 'PlaybackError',
+        errorType: 'playback_error',
         errorMessage: 'Failed to load video',
         timestamp: Date.now(),
       };
@@ -477,7 +470,7 @@ describe('DeviceGateway (E2E)', () => {
     it('should handle playlist request', (done) => {
       client.emit('playlist:request', {}, (response) => {
         expect(response.success).toBe(true);
-        expect(response.playlist).toBeDefined();
+        expect(response.data).toHaveProperty('playlist');
         expect(response.timestamp).toBeDefined();
         done();
       });
@@ -515,7 +508,7 @@ describe('DeviceGateway (E2E)', () => {
         }
       });
 
-      client.on('disconnect', () => {
+      client.once('disconnect', () => {
         disconnected = true;
         // Trigger reconnect
         client.connect();
@@ -531,7 +524,7 @@ describe('DeviceGateway (E2E)', () => {
       });
 
       await new Promise<void>((resolve) => {
-        client.on('connect', () => resolve());
+        client.once('config', () => resolve());
       });
 
       client.disconnect();
@@ -557,7 +550,7 @@ describe('DeviceGateway (E2E)', () => {
 
       // First connection
       await new Promise<void>((resolve) => {
-        client.on('connect', () => resolve());
+        client.once('config', () => resolve());
       });
 
       // Send heartbeat
@@ -572,7 +565,7 @@ describe('DeviceGateway (E2E)', () => {
       // Reconnect
       client.connect();
       await new Promise<void>((resolve) => {
-        client.on('connect', () => resolve());
+        client.once('config', () => resolve());
       });
 
       // Send another heartbeat
@@ -634,10 +627,16 @@ describe('DeviceGateway (E2E)', () => {
           },
           {
             secret: process.env.DEVICE_JWT_SECRET,
-            expiresIn: '1h',
+            expiresIn: '90d',
           }
         )
       );
+
+      await Promise.all(devices.map(({ id }, index) =>
+        databaseService.display.update({
+          where: { id }, data: { jwtToken: hashDeviceToken(tokens[index]) },
+        }),
+      ));
 
       // Connect all devices
       const connectPromises = tokens.map((token) => {
@@ -703,10 +702,16 @@ describe('DeviceGateway (E2E)', () => {
           },
           {
             secret: process.env.DEVICE_JWT_SECRET,
-            expiresIn: '1h',
+            expiresIn: '90d',
           }
         )
       );
+
+      await Promise.all(devices.map(({ id }, index) =>
+        databaseService.display.update({
+          where: { id }, data: { jwtToken: hashDeviceToken(tokens[index]) },
+        }),
+      ));
 
       // Connect all devices
       for (const token of tokens) {
@@ -715,7 +720,7 @@ describe('DeviceGateway (E2E)', () => {
             transports: ['websocket'],
             auth: { token },
           });
-          c.on('connect', () => resolve(c));
+          c.once('config', () => resolve(c));
         });
         clients.push(client);
       }
@@ -796,7 +801,7 @@ describe('DeviceGateway (E2E)', () => {
         },
         {
           secret: process.env.DEVICE_JWT_SECRET,
-          expiresIn: '1h',
+          expiresIn: '90d',
         }
       );
 
@@ -809,9 +814,15 @@ describe('DeviceGateway (E2E)', () => {
         },
         {
           secret: process.env.DEVICE_JWT_SECRET,
-          expiresIn: '1h',
+          expiresIn: '90d',
         }
       );
+
+      await Promise.all([token1, token2].map((token, index) =>
+        databaseService.display.update({
+          where: { id: `broadcast-device-${index + 1}` }, data: { jwtToken: hashDeviceToken(token) },
+        }),
+      ));
 
       const client1 = io(serverUrl, {
         transports: ['websocket'],
@@ -875,12 +886,13 @@ describe('DeviceGateway (E2E)', () => {
         },
       });
 
-      client.on('connect', () => {
-        client.emit('heartbeat', null, (response) => {
-          // Should still respond, even with null data
-          expect(response).toBeDefined();
+      client.once('config', () => {
+        client.once('error', (error) => {
+          expect(error.details.error).toBe('Validation failed');
+          expect(client.connected).toBe(true);
           done();
         });
+        client.emit('heartbeat', null);
       });
     });
 
@@ -929,7 +941,8 @@ describe('DeviceGateway (E2E)', () => {
         done(new Error('Should not connect with expired token'));
       });
 
-      client.once('disconnect', () => {
+      client.once('connect_error', (error) => {
+        expect(error).toMatchObject({ data: { code: 'AUTH_EXPIRED' } });
         expect(client.connected).toBe(false);
         done();
       });
@@ -944,7 +957,7 @@ describe('DeviceGateway (E2E)', () => {
       });
 
       await new Promise<void>((resolve) => {
-        client.on('connect', () => resolve());
+        client.once('config', () => resolve());
       });
 
       // Send 15 errors (more than the 10 limit)
@@ -953,7 +966,8 @@ describe('DeviceGateway (E2E)', () => {
           client.emit(
             'content:error',
             {
-              errorType: 'TestError',
+              contentId: 'content-123',
+              errorType: 'playback_error',
               errorMessage: `Error ${i}`,
               timestamp: Date.now(),
             },
@@ -969,7 +983,9 @@ describe('DeviceGateway (E2E)', () => {
       const errorsJson = await redisService.get(`errors:device:${deviceId}`);
       const errors = JSON.parse(errorsJson);
 
-      expect(errors.length).toBeLessThanOrEqual(10);
+      expect(errors).toHaveLength(10);
+      expect(errors[0].errorMessage).toBe('Error 5');
+      expect(errors[9].errorMessage).toBe('Error 14');
     });
   });
 });

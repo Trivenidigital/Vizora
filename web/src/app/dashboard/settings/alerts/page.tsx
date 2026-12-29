@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { apiClient } from '@/lib/api';
+import { fetchAllPaginated } from '@/lib/api/pagination';
 import type {
   AlertRule,
   AlertChannel,
@@ -116,13 +117,13 @@ export default function AlertsPage() {
   const loadPickerData = useCallback(async () => {
     try {
       const [displayRes, groupRes, memberRes] = await Promise.all([
-        apiClient.getDisplays({ limit: 200 }),
-        apiClient.getDisplayGroups({ limit: 200 }),
-        apiClient.getUsers({ limit: 200 }),
+        fetchAllPaginated<Display>(params => apiClient.getDisplays(params)),
+        fetchAllPaginated<DisplayGroup>(params => apiClient.getDisplayGroups(params)),
+        fetchAllPaginated<User>(params => apiClient.getUsers(params)),
       ]);
-      setDisplays(displayRes.data);
-      setGroups(groupRes.data);
-      setMembers(memberRes.data);
+      setDisplays(displayRes);
+      setGroups(groupRes);
+      setMembers(memberRes);
     } catch {
       // Pickers are best-effort — a rule can still target "all devices" and
       // email/slack recipients without these lists.

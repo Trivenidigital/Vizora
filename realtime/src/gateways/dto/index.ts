@@ -191,6 +191,13 @@ export enum ContentErrorType {
  * Content error event
  */
 export class ContentErrorDto {
+  // The display sends epoch milliseconds. Keep the server's own receipt time
+  // for storage, but accept the wire field under strict DTO validation.
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  timestamp?: number;
+
   @IsString()
   contentId: string;
 

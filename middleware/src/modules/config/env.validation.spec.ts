@@ -241,7 +241,7 @@ describe('envSchema', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        const messages = result.error.errors.map(e => e.message);
+        const messages = result.error.issues.map(e => e.message);
         expect(messages).toContain('JWT_SECRET must be at least 32 characters for security');
       }
     });
@@ -270,7 +270,7 @@ describe('envSchema', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        const messages = result.error.errors.map(e => e.message);
+        const messages = result.error.issues.map(e => e.message);
         expect(messages).toContain('DEVICE_JWT_SECRET must be at least 32 characters for security');
       }
     });

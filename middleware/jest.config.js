@@ -1,3 +1,4 @@
+const esm = require('./jest.esm');
 module.exports = {
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: 'src',
@@ -7,6 +8,7 @@ module.exports = {
     '/__tests__/', // Exclude E2E tests from unit test runs
   ],
   transform: {
+    ...esm.transform,
     '^.+\\.(t|j)s$': ['ts-jest', {
       tsconfig: '<rootDir>/../tsconfig.spec.json',
     }],
@@ -41,7 +43,7 @@ module.exports = {
     '^otplib$': '<rootDir>/../test/__mocks__/otplib.ts',
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(@vizora|isomorphic-dompurify|@exodus|html-encoding-sniffer|jsdom|uuid)/)',
+    `node_modules/(?!.*(${esm.packages})/|(@vizora|isomorphic-dompurify|@exodus|html-encoding-sniffer|jsdom|uuid)/)`,
   ],
   setupFiles: ['reflect-metadata'],
   setupFilesAfterEnv: ['<rootDir>/../test/setup.ts'],

@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
+import { serverApiBase } from './api/api-base';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
+const API_BASE_URL = serverApiBase();
 
 export class ServerFetchError extends Error {
   constructor(

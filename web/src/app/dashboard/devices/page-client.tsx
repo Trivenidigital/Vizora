@@ -607,12 +607,14 @@ export default function DevicesClient({
 
  if (kind === 'delete') {
  const message = `Deleted ${changed} device(s)${scope}${suffix}`;
- complete ? toast.success(message) : toast.warning(message);
+ if (complete) toast.success(message);
+ else toast.warning(message);
  return;
  }
  if (kind === 'playlist') {
  const message = `Playlist assigned to ${changed} device(s)${scope}${suffix}`;
- complete ? toast.success(message) : toast.warning(message);
+ if (complete) toast.success(message);
+ else toast.warning(message);
  return;
  }
  const message = `Added ${changed} device(s) to group${suffix}`;

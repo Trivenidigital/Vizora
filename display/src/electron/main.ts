@@ -455,19 +455,13 @@ function createWindow() {
     cancelRendererReload();
     lastRendererPaintAt = 0;
 
-    // Render last-known-good playlist + restore paired/pairing/override state
-    // immediately, before (and independent of) the socket (realtime #2/#3/#9).
-    restoreRendererState();
-
-    // Initialize the device client exactly once — NOT on every reload — so a
-    // renderer reload never tears down the live socket (realtime #9).
+    // The pairing-required listener immediately invokes get-pairing-code.
+    // Wire its IPC dependency first. Reloads keep the existing live socket.
     if (!deviceClientInitialized) {
+      initializeDeviceClient();
       deviceClientInitialized = true;
-      // Give renderer a moment to set up event listeners.
-      setTimeout(() => {
-        initializeDeviceClient();
-      }, 500);
     }
+    restoreRendererState();
   });
 }
 
@@ -492,7 +486,6 @@ function initializeDeviceClient() {
   const realtimeUrl = (store.get('realtimeUrl') as string) || process.env.REALTIME_URL || 'ws://localhost:3002';
 
   console.log('[Main] *** INITIALIZING DEVICE CLIENT ***');
-  console.log('[Main] Device token loaded:', deviceToken ? `${deviceToken.substring(0, 20)}...` : 'NONE - WILL REQUEST PAIRING');
 
   deviceClient = new DeviceClient(apiUrl, realtimeUrl, {
     onPairingRequired: () => {
@@ -561,7 +554,6 @@ ipcMain.handle('get-pairing-code', async () => {
     }
     console.log('[Main] Calling deviceClient.requestPairingCode()...');
     const result = await deviceClient.requestPairingCode();
-    console.log('[Main] Got pairing result:', { code: result.code, hasQR: !!result.qrCode });
     return result;
   } catch (error: any) {
     console.error('[Main] *** ERROR getting pairing code:', error.message || error);

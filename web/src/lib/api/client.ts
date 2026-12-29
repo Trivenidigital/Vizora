@@ -1,6 +1,7 @@
 // Base API Client for Vizora Middleware
 // Uses httpOnly cookies for secure JWT token storage
 
+import { serverApiBase } from './api-base';
 import { devLog, devWarn } from '../logger';
 import { ApiError } from '../error-handler';
 
@@ -10,7 +11,7 @@ import { ApiError } from '../error-handler';
 export const API_BASE_URL =
   typeof window !== 'undefined'
     ? '/api/v1'  // Client-side: proxy through Next.js rewrite (same-origin cookies)
-    : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1');
+    : serverApiBase();
 
 // Warn if NEXT_PUBLIC_API_URL is not set in production (SSR requests need an absolute URL)
 if (

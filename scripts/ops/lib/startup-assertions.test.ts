@@ -198,20 +198,14 @@ test('NO CONFIGURED SECRET VALUE reaches the report', () => {
   }
 });
 
-test('Zod enum DOES echo the received value — pinned, not assumed', () => {
-  // The docblock used to claim validator messages never interpolate the
-  // configured value. False: zod's invalid_enum_value echoes it. The only two
-  // enum fields are LOG_LEVEL and NODE_ENV, neither secret-bearing, so this is
-  // not a live leak — but the previous canary test used min-length/url/refine
-  // fields, which structurally CANNOT echo, so it proved nothing about the
-  // mechanism. This pins the real behaviour, and fails the day someone makes a
-  // secret-bearing field an enum.
+test('invalid enum diagnostics identify the field without echoing its value', () => {
   const broken = healthyMiddleware();
   broken.dotenvVars!.LOG_LEVEL = 'CANARY-LOGLEVEL-VALUE';
 
   const report = renderStartupAssertions(assertCanRestart([broken]));
 
-  assert.match(report, /CANARY-LOGLEVEL-VALUE/, 'enum echo is expected; if this stops, update the docs');
+  assert.match(report, /BLOCKED/);
+  assert.doesNotMatch(report, /CANARY-LOGLEVEL-VALUE/);
   assert.match(report, /LOG_LEVEL/);
 });
 

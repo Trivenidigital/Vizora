@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e-tests',
+  outputDir: 'test-results/artifacts',
   fullyParallel: false, // Run sequentially to avoid race conditions
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

@@ -5,6 +5,7 @@ module.exports = {
   testMatch: ['**/test/**/*.e2e-spec.ts'],
   moduleFileExtensions: ['ts', 'js', 'json'],
   rootDir: '.',
+  modulePathIgnorePatterns: ['<rootDir>/dist/'],
   testTimeout: 30000,
   forceExit: true,
   detectOpenHandles: false,
@@ -14,7 +15,11 @@ module.exports = {
     '!src/main.ts',
   ],
   coverageDirectory: 'coverage',
+  transformIgnorePatterns: ['node_modules/(?!.*decode-uri-component)'],
   transform: {
+    'decode-uri-component/.+\\.js$': ['ts-jest', {
+      tsconfig: { allowJs: true, module: 'commonjs', target: 'ES2021' },
+    }],
     '^.+\\.(t|j)s$': [
       'ts-jest',
       {

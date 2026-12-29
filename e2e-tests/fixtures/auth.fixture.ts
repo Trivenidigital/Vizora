@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { test as base, APIResponse, Page } from '@playwright/test';
 
 /**
@@ -46,8 +47,8 @@ export type AuthenticatedPage = {
 export const test = base.extend<AuthenticatedPage>({
   authenticatedPage: async ({ page }, use) => {
     // Register and login
-    const timestamp = Date.now();
-    const email = `test-${timestamp}@vizora.test`;
+    const id = randomUUID();
+    const email = `test-${id}@vizora.test`;
     const password = 'Test123!@#';
 
     // Register via API - the backend sets vizora_auth_token as httpOnly cookie
@@ -57,9 +58,13 @@ export const test = base.extend<AuthenticatedPage>({
         password,
         firstName: 'Test',
         lastName: 'User',
-        organizationName: `Test Org ${timestamp}`,
+        organizationName: `Test Org ${id}`,
       },
     });
+
+    if (!registerRes.ok()) {
+      throw new Error(`Test registration failed with HTTP ${registerRes.status()}`);
+    }
 
     // Extract Set-Cookie header to get the token
     const setCookieHeader = registerRes.headers()['set-cookie'];

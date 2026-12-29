@@ -11,7 +11,7 @@ export const contentUploadSchema = z.object({
     .min(1, 'Title is required')
     .max(100, 'Title must be less than 100 characters'),
   type: z.enum(['image', 'video', 'pdf', 'url', 'html', 'template'], {
-    errorMap: () => ({ message: 'Please select a valid content type' }),
+    error: 'Please select a valid content type',
   }),
   url: z.string()
     .min(1, 'File or URL is required')
@@ -185,7 +185,7 @@ export type RegisterField = keyof typeof registerFields.shape;
  */
 export function validateRegisterField(field: RegisterField, value: string): string | null {
   const result = registerFields.shape[field].safeParse(value);
-  return result.success ? null : (result.error.errors[0]?.message ?? 'Invalid value');
+  return result.success ? null : (result.error.issues[0]?.message ?? 'Invalid value');
 }
 
 // Forgot Password Validation
@@ -236,7 +236,7 @@ export function validateField<T>(
   } catch (error) {
     if (error instanceof z.ZodError) {
       // Find error for this specific field
-      const fieldError = error.errors.find(err => 
+      const fieldError = error.issues.find(err =>
         err.path.join('.') === fieldName
       );
       return fieldError?.message || null;
@@ -258,7 +258,7 @@ export function validateForm<T>(
   } catch (error) {
     if (error instanceof z.ZodError) {
       const errors: Record<string, string> = {};
-      error.errors.forEach(err => {
+      error.issues.forEach(err => {
         const path = err.path.join('.');
         errors[path] = err.message;
       });
@@ -273,7 +273,7 @@ export function validateForm<T>(
  * Used for inline error display
  */
 export function extractFieldErrors(zodError: z.ZodError): Record<string, string> {
-  return zodError.errors.reduce((acc, err) => {
+  return zodError.issues.reduce((acc, err) => {
     const field = err.path[0] as string;
     // Only store first error per field
     if (!acc[field]) {

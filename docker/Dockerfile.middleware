@@ -2,40 +2,47 @@
 FROM node:22-alpine AS builder
 
 WORKDIR /app
+RUN apk add --no-cache openssl
 
 # Install pnpm
-RUN npm install -g pnpm@9
+RUN npm install -g pnpm@10.28.2
 
 # Copy package files
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches ./patches
 COPY middleware/package.json ./middleware/
 COPY packages/database/package.json ./packages/database/
 COPY packages/shared/package.json ./packages/shared/
 
 # Install dependencies
-RUN pnpm install --frozen-lockfile
+RUN PUPPETEER_SKIP_DOWNLOAD=1 pnpm install --frozen-lockfile
 
 # Copy source code
 COPY middleware ./middleware
 COPY packages ./packages
-COPY tsconfig.base.json ./
+COPY tsconfig.base.json tsconfig.json ./
 COPY nx.json ./
 
 # Generate Prisma client
-RUN cd packages/database && pnpm prisma generate
+RUN pnpm --filter @vizora/database db:generate
 
 # Build the application
-RUN pnpm nx build middleware
+# The image only contains this service and its dependencies. Reconcile the
+# root TypeScript references in the container's partial workspace.
+ENV NX_DAEMON=false
+RUN pnpm exec nx sync && pnpm exec nx build @vizora/middleware
 
 # Production image
 FROM node:22-alpine
 
 WORKDIR /app
+RUN apk add --no-cache openssl
 
 # Install production dependencies only
-RUN npm install -g pnpm@9
+RUN npm install -g pnpm@10.28.2
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches ./patches
 COPY middleware/package.json ./middleware/
 COPY packages/database/package.json ./packages/database/
 COPY packages/shared/package.json ./packages/shared/
@@ -44,19 +51,22 @@ RUN pnpm install --prod --frozen-lockfile
 
 # Copy built application
 COPY --from=builder /app/middleware/dist ./middleware/dist
-COPY --from=builder /app/packages ./packages
-
-# Generate Prisma client in production
-RUN cd packages/database && pnpm prisma generate
+# Use the Linux client and engine generated in the build stage. The
+# production install intentionally omits the Prisma CLI and TypeScript.
+COPY --from=builder /app/packages/database/dist ./packages/database/dist
+# Bundled jsdom reads this runtime asset relative to the working directory.
+COPY browser/default-stylesheet.css ./browser/
+COPY templates/seed ./templates/seed
+ENV NODE_ENV=production
 
 # Create non-root user
 RUN addgroup --system --gid 1001 vizora && \
     adduser --system --uid 1001 --ingroup vizora vizora
-RUN chown -R vizora:vizora /app
+RUN mkdir -p static/thumbnails uploads logs && chown -R vizora:vizora static uploads logs
 USER vizora
 
 EXPOSE 3000
 
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD node -e "require('http').get('http://localhost:3000/api/v1/health', (r) => { process.exit(r.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD node -e "require('http').get('http://127.0.0.1:3000/api/v1/health', (r) => { process.exit(r.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"
 
 CMD ["node", "middleware/dist/main.js"]

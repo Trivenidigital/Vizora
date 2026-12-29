@@ -39,7 +39,7 @@ export const envSchema = z.object({
   MINIO_ACCESS_KEY: z.string().min(1).optional(),
   MINIO_SECRET_KEY: z.string().min(1).optional(),
   MINIO_BUCKET: z.string().min(1).default('vizora-assets'),
-  MINIO_USE_SSL: z.string().transform((val) => val === 'true').default('false'),
+  MINIO_USE_SSL: z.string().transform((val) => val === 'true').default(false),
   
   // Sentry (optional)
   SENTRY_DSN: z.string().url().optional(),
@@ -107,7 +107,7 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
   const result = envSchema.safeParse(config);
   
   if (!result.success) {
-    const errors = result.error.errors.map(
+    const errors = result.error.issues.map(
       (err) => `  - ${err.path.join('.')}: ${err.message}`
     ).join('\n');
     

@@ -1,11 +1,10 @@
+const esm = require('./jest.esm');
 module.exports = {
   moduleFileExtensions: ['js', 'mjs', 'cjs', 'json', 'ts'],
   rootDir: 'test',
   testRegex: '.*\\.e2e-spec\\.ts$',
   transform: {
-    // Include .mjs so Jest can parse ESM-only deps like @csstools/css-calc
-    // that ship index.mjs; otherwise Node treats them as raw ESM and the
-    // CJS test runtime chokes on `import` syntax.
+    ...esm.transform,
     '^.+\\.(t|j|cj|mj)s$': ['ts-jest', {
       tsconfig: '<rootDir>/../tsconfig.spec.json',
       isolatedModules: true,
@@ -32,6 +31,7 @@ module.exports = {
         '@vizora',
         'isomorphic-dompurify',
         'uuid',
+        esm.packages,
         // jsdom@28 and its direct + transitive deps
         'jsdom',
         '@acemir',

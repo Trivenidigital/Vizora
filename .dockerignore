@@ -19,3 +19,20 @@ e2e-tests/
 *.jpg
 bug-reports/
 tasks/
+
+# Do not ship local builds, credentials or generated native Prisma engines.
+**/.env*
+**/.next
+**/dist
+**/coverage
+packages/database/src/generated
+test-results/
+!web/public/**/*.png
+!web/public/**/*.jpg
+
+templates/seed/**/*.ts
+templates/seed/**/*.js
+templates/seed/**/*.json
+templates/seed/**/*.html
+templates/seed/**/*.css
+!templates/seed/**/*.png

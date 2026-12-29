@@ -174,9 +174,9 @@ describe('StorageService', () => {
       expect(serviceWithMissingSecret.isMinioAvailable()).toBe(false);
     });
 
-    it('should use SSL when MINIO_USE_SSL is true', async () => {
+    it.each([true, 'true', false, 'false'])('honors MINIO_USE_SSL=%p', async (ssl) => {
       mockConfigService.get.mockImplementation((key: string) => {
-        if (key === 'MINIO_USE_SSL') return 'true';
+        if (key === 'MINIO_USE_SSL') return ssl;
         return defaultConfig[key];
       });
 
@@ -186,7 +186,7 @@ describe('StorageService', () => {
 
       expect(Minio.Client).toHaveBeenCalledWith(
         expect.objectContaining({
-          useSSL: true,
+          useSSL: ssl === true || ssl === 'true',
         }),
       );
     });

@@ -17,6 +17,10 @@ const apiOrigin = parseOriginSafe('NEXT_PUBLIC_API_URL');
  * @type {import('@nx/next/plugins/with-nx').WithNxOptions}
  **/
 const nextConfig = {
+  ...(process.env.VIZORA_STANDALONE === 'true' && {
+    output: 'standalone',
+    outputFileTracingRoot: require('node:path').join(__dirname, '..'),
+  }),
   // Use this to set Nx-specific options
   // See: https://nx.dev/recipes/next/next-config-setup
   nx: {},

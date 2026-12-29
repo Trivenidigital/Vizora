@@ -1,2 +1,4 @@
 *.sh text eol=lf
 deploy/host/** text eol=lf
+# Keep upstream diff context byte-for-byte for pnpm patch hashes.
+patches/*.patch -whitespace

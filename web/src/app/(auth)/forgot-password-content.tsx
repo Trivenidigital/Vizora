@@ -41,7 +41,7 @@ export default function ForgotPasswordContent() {
       forgotPasswordSchema.parse({ email });
     } catch (err) {
       if (err instanceof z.ZodError) {
-        setFieldError(err.errors[0]?.message || 'Invalid email');
+        setFieldError(err.issues[0]?.message || 'Invalid email');
       }
       setLoading(false);
       return;

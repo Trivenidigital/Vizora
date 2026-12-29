@@ -6,7 +6,7 @@ export default async function AdminAnalyticsPage() {
   let stats: PlatformStats | null = null;
 
   try {
-    stats = await serverFetch<PlatformStats>('/admin/stats');
+    stats = await serverFetch<PlatformStats>('/admin/stats/overview');
   } catch {
     // Client handles null stats gracefully
   }
