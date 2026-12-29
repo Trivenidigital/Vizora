@@ -21,6 +21,8 @@ import { NestFactory, Reflector } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { join } from 'path';
+import { existsSync } from 'node:fs';
+import type { Request, Response, NextFunction } from 'express';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import * as Sentry from '@sentry/nestjs';
@@ -82,8 +84,16 @@ async function bootstrap() {
     etag: true,
   });
 
-  // Serve template seed thumbnails (templates/ is at repo root, one level up from middleware cwd)
-  app.useStaticAssets(join(process.cwd(), '..', 'templates', 'seed'), {
+  // Serve only preview images. The seed directory also contains maintenance scripts.
+  const seedDir = join(process.cwd(), 'templates', 'seed');
+  app.use('/templates/seed', (req: Request, res: Response, next: NextFunction) => {
+    if (!/^\/[\w-]+\/thumbnails\/[\w-]+\.png$/i.test(req.path)) {
+      res.sendStatus(404);
+      return;
+    }
+    next();
+  });
+  app.useStaticAssets(existsSync(seedDir) ? seedDir : join(process.cwd(), '..', 'templates', 'seed'), {
     prefix: '/templates/seed/',
     maxAge: '30d',
     etag: true,

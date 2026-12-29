@@ -152,6 +152,16 @@ export class AuthService {
       });
 
       return { organization, user };
+    }).catch((error: unknown) => {
+      // The preflight reads race other signups during bcrypt. Only translate
+      // the two expected unique violations after the transaction rolls back.
+      const conflict = error as { code?: string; meta?: { target?: unknown } };
+      const target = conflict?.meta?.target;
+      if (conflict?.code === 'P2002' && Array.isArray(target) && target.length === 1) {
+        if (target[0] === 'email') throw new ConflictException('Email already exists');
+        if (target[0] === 'slug') throw new ConflictException('Organization slug already taken');
+      }
+      throw error;
     });
 
     const { organization, user } = result;

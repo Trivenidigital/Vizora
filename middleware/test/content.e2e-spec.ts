@@ -11,6 +11,8 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import request from 'supertest';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { anonymousWriteHeaders } from './fixtures/anonymous';
 import { AppModule } from '../src/app/app.module';
 import { DatabaseService } from '../src/modules/database/database.service';
 import { SanitizeInterceptor } from '../src/modules/common/interceptors/sanitize.interceptor';
@@ -53,6 +55,7 @@ describe('Content (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.use(cookieParser());
     
     app.use(helmet({
       contentSecurityPolicy: false,
@@ -150,6 +153,7 @@ describe('Content (e2e)', () => {
           ...testContent,
           name: 'Unauthorized Content',
         })
+        .set(anonymousWriteHeaders)
         .expect(401);
     });
 
@@ -354,6 +358,7 @@ describe('Content (e2e)', () => {
         .send({
           name: 'Unauthorized Update',
         })
+        .set(anonymousWriteHeaders)
         .expect(401);
     });
   });
@@ -398,6 +403,7 @@ describe('Content (e2e)', () => {
     it('should reject without auth', () => {
       return request(app.getHttpServer())
         .delete(`/api/content/${contentId}`)
+        .set(anonymousWriteHeaders)
         .expect(401);
     });
   });
@@ -525,6 +531,7 @@ describe('Content (e2e)', () => {
         return request(app.getHttpServer())
           .post('/api/content/templates')
           .send(testTemplate)
+          .set(anonymousWriteHeaders)
           .expect(401);
       });
 
@@ -672,6 +679,7 @@ describe('Content (e2e)', () => {
           .send({
             name: 'Unauthorized Update',
           })
+          .set(anonymousWriteHeaders)
           .expect(401);
       });
     });
@@ -854,6 +862,7 @@ describe('Content (e2e)', () => {
       it('should reject without auth', () => {
         return request(app.getHttpServer())
           .post(`/api/content/templates/${templateId}/refresh`)
+          .set(anonymousWriteHeaders)
           .expect(401);
       });
     });

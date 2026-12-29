@@ -79,7 +79,7 @@ describe('DeviceGroupSelector', () => {
     expect(checkboxes[0].closest('label')).toHaveTextContent('Lobby Screens');
     expect(checkboxes[1].closest('label')).toHaveTextContent('Conference Rooms');
     for (const checkbox of checkboxes) {
-      expect(checkbox.closest('label')!.className).not.toMatch(/ml-/);
+      expect(checkbox.closest('label')!.className).not.toMatch(/\bml-/);
     }
   });
 

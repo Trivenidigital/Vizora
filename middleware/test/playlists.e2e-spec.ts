@@ -2,6 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { anonymousWriteHeaders } from './fixtures/anonymous';
 import { AppModule } from '../src/app/app.module';
 import { DatabaseService } from '../src/modules/database/database.service';
 import { SanitizeInterceptor } from '../src/modules/common/interceptors/sanitize.interceptor';
@@ -36,6 +38,7 @@ describe('Playlists (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.use(cookieParser());
     
     app.use(helmet({
       contentSecurityPolicy: false,
@@ -216,6 +219,7 @@ describe('Playlists (e2e)', () => {
         .send({
           name: 'Unauthorized Playlist',
         })
+        .set(anonymousWriteHeaders)
         .expect(401);
     });
 
@@ -372,6 +376,7 @@ describe('Playlists (e2e)', () => {
         .send({
           name: 'Unauthorized Update',
         })
+        .set(anonymousWriteHeaders)
         .expect(401);
     });
   });
@@ -402,6 +407,7 @@ describe('Playlists (e2e)', () => {
         .send({
           contentId: contentId2,
         })
+        .set(anonymousWriteHeaders)
         .expect(401);
     });
   });
@@ -431,6 +437,7 @@ describe('Playlists (e2e)', () => {
     it('should reject without auth', () => {
       return request(app.getHttpServer())
         .delete(`/api/playlists/${playlistId}/items/some-id`)
+        .set(anonymousWriteHeaders)
         .expect(401);
     });
   });
@@ -473,6 +480,7 @@ describe('Playlists (e2e)', () => {
     it('should reject without auth', () => {
       return request(app.getHttpServer())
         .delete(`/api/playlists/${playlistId}`)
+        .set(anonymousWriteHeaders)
         .expect(401);
     });
   });

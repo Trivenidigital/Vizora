@@ -5,20 +5,11 @@
  * Usage: node scripts/seed-templates-production.js [--clear]
  *
  * Uses the generated Prisma client directly (no @vizora/database resolution needed).
- * Transpiles template-seeds.ts on-the-fly via ts-node/register.
+ * Transpiles template-seeds.ts on-the-fly via tsx/cjs.
  */
 
-// Register ts-node for importing .ts files
-require('ts-node').register({
-  transpileOnly: true,
-  compilerOptions: {
-    module: 'commonjs',
-    target: 'es2020',
-    esModuleInterop: true,
-    strict: false,
-    skipLibCheck: true,
-  },
-});
+// Use the workspace's TypeScript loader; the repo uses NodeNext resolution.
+require('tsx/cjs');
 
 const path = require('path');
 const { PrismaClient } = require(path.join(__dirname, '..', 'packages', 'database', 'src', 'generated', 'prisma'));

@@ -167,15 +167,9 @@ export function anyServiceWouldFail(assertions: StartupAssertion[]): boolean {
 /**
  * Operator-facing summary.
  *
- * Nothing here interpolates a configured value. The validators mostly do not
- * either — min-length, `.url()` and the custom refines all emit static text.
- *
- * ONE EXCEPTION, verified rather than assumed: zod's `invalid_enum_value`
- * echoes the received value. The only enum fields are `LOG_LEVEL` and
- * `NODE_ENV`, neither secret-bearing, so this is not a leak today — but it is
- * not the blanket guarantee an earlier version of this comment claimed, and
- * the day a secret-bearing field becomes an enum the output stops being safe
- * to paste. Pinned by a test so that change is loud.
+ * The service validators supply the diagnostic messages. Zod 4 lists the
+ * allowed enum options without echoing the configured value. Canary tests
+ * cover enum, URL, length and custom validation failures.
  *
  * One message does contain a credential-looking literal — `MINIO_SECRET_KEY
  * must be set and not equal to "minioadmin" in production`. That string lives

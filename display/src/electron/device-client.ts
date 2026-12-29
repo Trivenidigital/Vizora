@@ -2,6 +2,7 @@ import { io, Socket } from 'socket.io-client';
 import * as os from 'os';
 import { triggerDisplayAutoUpdate } from './display-auto-updater';
 import * as http from 'http';
+import * as https from 'https';
 
 interface DeviceClientConfig {
   onPairingRequired: () => void;
@@ -151,12 +152,11 @@ export class DeviceClient {
         });
 
         console.log('[DeviceClient] Requesting pairing code from:', `${this.apiUrl}/api/v1/devices/pairing/request`);
-        console.log('[DeviceClient] Device Identifier:', deviceIdentifier);
         console.log('[DeviceClient] Nickname:', os.hostname());
 
         // Fix localhost resolution to IPv4 instead of IPv6
-        const urlStr = `${this.apiUrl}/api/v1/devices/pairing/request`.replace(/localhost/g, '127.0.0.1');
-        const url = new URL(urlStr);
+        const url = new URL(`${this.apiUrl}/api/v1/devices/pairing/request`);
+        if (url.protocol === 'http:' && url.hostname === 'localhost') url.hostname = '127.0.0.1';
         const options = {
           method: 'POST',
           headers: {
@@ -165,7 +165,8 @@ export class DeviceClient {
           },
         };
 
-        const req = http.request(url, options, (res) => {
+        const transport = url.protocol === 'https:' ? https : http;
+        const req = transport.request(url, options, (res) => {
           let data = '';
 
           res.on('data', (chunk) => {
@@ -178,7 +179,6 @@ export class DeviceClient {
             if (res.statusCode === 200 || res.statusCode === 201) {
               try {
                 const result = unwrapResponseEnvelope<any>(JSON.parse(data));
-                console.log('[DeviceClient] ✅ Pairing code received successfully:', result.code);
                 console.log('[DeviceClient] QR Code present:', !!result.qrCode);
                 if (result.qrCode) {
                   console.log('[DeviceClient] QR Code length:', result.qrCode.length);
@@ -186,8 +186,7 @@ export class DeviceClient {
                 resolve(result);
               } catch (e: any) {
                 console.error('[DeviceClient] ❌ Failed to parse response as JSON:', e.message);
-                console.error('[DeviceClient] Response preview:', data.substring(0, 300));
-                reject(new Error('Failed to parse response: ' + data));
+                reject(new Error('Failed to parse response'));
               }
             } else if (res.statusCode === 400) {
               // Device already paired - ignore and just display error as pairing failure
@@ -232,8 +231,8 @@ export class DeviceClient {
     return new Promise((resolve, reject) => {
       try {
         // Fix localhost resolution to IPv4 instead of IPv6
-        const urlStr = `${this.apiUrl}/api/v1/devices/pairing/status/${code}`.replace(/localhost/g, '127.0.0.1');
-        const url = new URL(urlStr);
+        const url = new URL(`${this.apiUrl}/api/v1/devices/pairing/status/${code}`);
+        if (url.protocol === 'http:' && url.hostname === 'localhost') url.hostname = '127.0.0.1';
         const options = {
           method: 'GET',
           headers: {
@@ -241,7 +240,8 @@ export class DeviceClient {
           },
         };
 
-        const req = http.request(url, options, (res) => {
+        const transport = url.protocol === 'https:' ? https : http;
+        const req = transport.request(url, options, (res) => {
           let data = '';
 
           res.on('data', (chunk) => {
@@ -255,8 +255,6 @@ export class DeviceClient {
 
                 if (result.status === 'paired' && result.deviceToken) {
                   console.log('[DeviceClient] ✅ ✅ ✅ DEVICE PAIRED! Token received');
-                  console.log('[DeviceClient] Token length:', result.deviceToken.length);
-                  console.log('[DeviceClient] Token preview:', result.deviceToken.substring(0, 50) + '...');
                   console.log('[DeviceClient] About to call config.onPaired callback...');
                   try {
                     this.config.onPaired(result.deviceToken);
@@ -846,7 +844,6 @@ export class DeviceClient {
     // Persist the identifier for future use
     if (this.store) {
       this.store.set('deviceIdentifier', deviceIdentifier);
-      console.log('[DeviceClient] Persisted new device identifier to store:', deviceIdentifier);
     }
 
     this.cachedDeviceIdentifier = deviceIdentifier;
@@ -916,8 +913,8 @@ export class DeviceClient {
     return new Promise((resolve, reject) => {
       try {
         const deviceIdentifier = this.getDeviceIdentifier();
-        const urlStr = `${this.apiUrl}/api/v1/devices/pairing/unpair`.replace(/localhost/g, '127.0.0.1');
-        const url = new URL(urlStr);
+        const url = new URL(`${this.apiUrl}/api/v1/devices/pairing/unpair`);
+        if (url.protocol === 'http:' && url.hostname === 'localhost') url.hostname = '127.0.0.1';
         const payload = JSON.stringify({ deviceIdentifier });
 
         const options = {
@@ -928,7 +925,8 @@ export class DeviceClient {
           },
         };
 
-        const req = http.request(url, options, (res) => {
+        const transport = url.protocol === 'https:' ? https : http;
+        const req = transport.request(url, options, (res) => {
           let data = '';
 
           res.on('data', (chunk) => {

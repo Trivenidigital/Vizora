@@ -1,3 +1,4 @@
+import { getOptionsToken } from '@nestjs/throttler';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
@@ -27,12 +28,11 @@ describe('Rate Limiting (e2e)', () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
-      .overrideProvider('THROTTLER_OPTIONS')
+      .overrideProvider(getOptionsToken())
       .useValue([
-        // Use very strict limits for testing
-        { name: 'short', ttl: 1000, limit: 3 },
-        { name: 'medium', ttl: 60000, limit: 10 },
-        { name: 'long', ttl: 3600000, limit: 100 },
+        // A named window keeps the login route's dev-only default override
+        // from masking the test limit. No wall-clock races at a one-second boundary.
+        { name: 'e2e', ttl: 60_000, limit: 6 },
       ])
       .compile();
 
@@ -60,13 +60,13 @@ describe('Rate Limiting (e2e)', () => {
     // Register a test user
     const registerRes = await request(app.getHttpServer())
       .post('/api/auth/register')
-      .send(testUser);
+      .send(testUser)
+      .expect(201);
 
-    if (registerRes.status === 201 && registerRes.body?.data) {
-      authToken = registerRes.body.data.access_token;
-      userId = registerRes.body.data.user?.id;
-      organizationId = registerRes.body.data.user?.organizationId;
-    }
+    authToken = registerRes.body.data.access_token;
+    expect(authToken).toBeTruthy();
+    userId = registerRes.body.data.user.id;
+    organizationId = registerRes.body.data.user.organizationId;
   }, 60000);
 
   afterAll(async () => {
@@ -83,12 +83,12 @@ describe('Rate Limiting (e2e)', () => {
   describe('Rate limit headers', () => {
     it('should include rate limit headers in response', async () => {
       const res = await request(app.getHttpServer())
-        .get('/api/health')
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
-      // NestJS Throttler may add these headers
-      // The exact header names depend on configuration
-      expect(res.status).toBe(200);
+      expect(res.headers['x-ratelimit-limit-e2e']).toBe('6');
+      expect(res.headers['x-ratelimit-remaining-e2e']).toBe('5');
     });
   });
 
@@ -102,8 +102,6 @@ describe('Rate Limiting (e2e)', () => {
     });
 
     it('should allow authenticated requests within limits', async () => {
-      if (!authToken) return;
-
       const res = await request(app.getHttpServer())
         .get('/api/auth/me')
         .set('Authorization', `Bearer ${authToken}`);
@@ -114,40 +112,22 @@ describe('Rate Limiting (e2e)', () => {
 
   describe('Rate limit enforcement', () => {
     it('should return 429 when rate limit is exceeded for unauthenticated endpoints', async () => {
-      // Send many rapid requests to a public endpoint
-      const requests: Promise<request.Response>[] = [];
-      for (let i = 0; i < 20; i++) {
-        requests.push(
-          request(app.getHttpServer())
-            .post('/api/auth/login')
-            .send({ email: 'flood@test.com', password: 'wrong' }),
-        );
+      const login = () => request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({ email: `flood-${timestamp}@example.com`, password: 'wrong' });
+
+      for (let i = 0; i < 6; i++) {
+        await login().expect(401);
       }
+      const blocked = await login().expect(429);
+      expect(Number(blocked.headers['retry-after-e2e'])).toBeGreaterThan(0);
+    });
 
-      const responses = await Promise.all(requests);
-      const statuses = responses.map(r => r.status);
-
-      // We expect either some 429s (rate limited) or all 401s (if dev mode relaxes limits)
-      const has429 = statuses.includes(429);
-      const allAre401or429 = statuses.every(s => s === 401 || s === 429);
-
-      expect(allAre401or429).toBe(true);
-      // In dev mode, rate limits may be so high that 429 is never triggered
-      // This is acceptable behavior - the test verifies the mechanism exists
-    }, 30000);
-
-    it('should enforce rate limits per IP', async () => {
-      // Send multiple requests in quick succession
-      const responses: request.Response[] = [];
-      for (let i = 0; i < 5; i++) {
-        const res = await request(app.getHttpServer())
-          .get('/api/health');
-        responses.push(res);
-      }
-
-      // All should succeed since dev/test limits are permissive
-      const allSuccess = responses.every(r => r.status === 200);
-      expect(allSuccess).toBe(true);
+    it('keeps the authenticated endpoint available after login throttling', async () => {
+      await request(app.getHttpServer())
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
     });
   });
 
@@ -160,8 +140,6 @@ describe('Rate Limiting (e2e)', () => {
     });
 
     it('should not rate limit authenticated API calls under normal usage', async () => {
-      if (!authToken) return;
-
       // A few sequential requests should always be fine
       for (let i = 0; i < 3; i++) {
         const res = await request(app.getHttpServer())

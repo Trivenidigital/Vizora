@@ -99,7 +99,6 @@ class DisplayApp {
 
     window.electronAPI.onPaired((event, token) => {
       console.log('[App] ✅ ✅ ✅ PAIRED EVENT RECEIVED!');
-      console.log('[App] Token length:', token ? token.length : 'NO TOKEN');
       console.log('[App] Device paired successfully');
       try {
         this.hidePairingScreen();
@@ -352,7 +351,6 @@ class DisplayApp {
       const result = await window.electronAPI.getPairingCode();
       console.log('[App] *** PAIRING CODE RECEIVED ***');
       console.log('[App] Result keys:', Object.keys(result));
-      console.log('[App] Code:', result.code);
       console.log('[App] Has QR:', result.qrCode ? 'YES' : 'NO');
       if (result.qrCode) {
         console.log('[App] QR length:', result.qrCode.length);
@@ -373,7 +371,6 @@ class DisplayApp {
         // Start checking pairing status
         this.startPairingCheck(result.code);
       } else {
-        console.error('[App] ❌ NO CODE IN RESPONSE:', result);
       }
     } catch (error: any) {
       console.error('[App] *** ERROR getting pairing code:', error.message || error);
@@ -396,11 +393,9 @@ class DisplayApp {
   }
 
   private displayPairingCode(code: string) {
-    console.log('[App] displayPairingCode() called with code:', code);
     const codeElement = document.getElementById('pairing-code');
     console.log('[App] Found pairing-code element:', codeElement ? 'YES' : 'NO');
     if (codeElement) {
-      console.log('[App] Setting pairing code text to:', code);
       codeElement.textContent = code;
       console.log('[App] Pairing code displayed');
     } else {
@@ -437,7 +432,6 @@ class DisplayApp {
   }
 
   private startPairingCheck(code: string) {
-    console.log('[App] startPairingCheck(): Starting pairing status check with code:', code);
     if (this.pairingCheckInterval) {
       clearInterval(this.pairingCheckInterval);
     }
@@ -456,7 +450,6 @@ class DisplayApp {
           console.log('[App] ⏰ Pairing code about to expire, requesting new code...');
           try {
             const newResult = await window.electronAPI.getPairingCode();
-            console.log('[App] ✅ New pairing code received:', newResult.code);
             currentCode = newResult.code;
             localStorage.setItem('lastPairingCode', newResult.code);
             this.displayPairingCode(newResult.code);
@@ -480,10 +473,8 @@ class DisplayApp {
         }
 
         // Check pairing status with the current code
-        console.log('[App] Checking pairing status for code:', currentCode);
         try {
           const result = await window.electronAPI.checkPairingStatus(currentCode);
-          console.log('[App] Pairing status result:', result);
 
           // Reset error counter on successful check
           consecutiveErrors = 0;
@@ -512,7 +503,6 @@ class DisplayApp {
             // Instead of stopping, try to get a new code
             try {
               const newResult = await window.electronAPI.getPairingCode();
-              console.log('[App] ✅ New pairing code received after errors:', newResult.code);
               currentCode = newResult.code;
               localStorage.setItem('lastPairingCode', newResult.code);
               this.displayPairingCode(newResult.code);

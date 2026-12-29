@@ -194,16 +194,11 @@ export default function OpsStatusPage() {
 
   const fetchOpsStatus = useCallback(async () => {
     try {
-      const data = await apiClient.get<OpsState>('/health/ops-status');
-      // If the response has a systemStatus field, it's valid ops data
-      if (data && typeof data === 'object' && 'systemStatus' in data) {
-        setOpsData(data);
-        setError(null);
-      } else {
-        // Endpoint returned but no ops data stored yet
-        setOpsData(null);
-        setError(null);
-      }
+      const data = await apiClient.get<OpsState | { systemStatus: 'unknown' }>('/health/ops-status');
+      // A new installation has no agent arrays until the first report.
+      setOpsData(data && data.systemStatus !== 'unknown' && data.agentResults &&
+        Array.isArray(data.incidents) && Array.isArray(data.recentRemediations) ? data : null);
+      setError(null);
     } catch (err: any) {
       setError(err.message || 'Failed to fetch ops status');
     } finally {
@@ -280,7 +275,7 @@ export default function OpsStatusPage() {
     );
   }
 
-  if (!opsData || !('systemStatus' in opsData) || opsData.systemStatus === ('unknown' as SystemStatus)) {
+  if (!opsData) {
     return (
       <div className="space-y-6">
         <div>

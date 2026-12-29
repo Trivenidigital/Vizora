@@ -65,10 +65,10 @@ pnpm --filter @vizora/middleware test -- "api-key|plans"   # alternation works
 # Middleware E2E tests (Jest, real DB via docker-compose.test.yml)
 pnpm --filter @vizora/middleware test:e2e
 pnpm --filter @vizora/middleware test:e2e:full  # starts test DB, runs tests, stops DB
-# `test:e2e:setup` runs `prisma` from the middleware package, where it is not on
-# PATH; if it fails on "Command "prisma" not found", push the schema from the
-# database package instead:
-#   DATABASE_URL=postgresql://postgres:postgres@localhost:5433/vizora_test #     pnpm --filter @vizora/database exec prisma db push --skip-generate
+# The test stack waits for healthy containers. Schema pushes target the local
+# test database on 5433 through @vizora/database.
+# For a new EMPTY database only, with DATABASE_URL explicitly set, run
+# pnpm --filter @vizora/database db:bootstrap-empty. Use migrate deploy for upgrades.
 # `billing-persistence.e2e-spec.ts` is the ONLY proof that the billing upsert and
 # the billingEventAt compare-and-set behave as claimed — every other billing spec
 # mocks Prisma, so neither construct had ever executed against Postgres.
@@ -76,8 +76,13 @@ pnpm --filter @vizora/middleware test:e2e:full  # starts test DB, runs tests, st
 # Web unit tests (Jest + jsdom + React Testing Library)
 pnpm --filter @vizora/web test
 
+# Dockerfile.web sets VIZORA_STANDALONE=true to package the Next.js server.
+# Set NEXT_PUBLIC_API_URL, NEXT_PUBLIC_SOCKET_URL and BACKEND_URL as build
+# arguments when using different origins. Local Next.js builds use next start.
+
 # Playwright E2E tests (requires all services running)
-npx playwright test                          # all 15 spec files
+npx playwright test                          # all 26 spec files
+pnpm test:e2e:display                        # separate Electron test with local S3, API and realtime
 npx playwright test e2e-tests/01-auth.spec.ts  # single spec
 npx playwright test --headed                 # with browser UI
 ```

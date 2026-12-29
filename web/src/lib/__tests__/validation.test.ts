@@ -32,7 +32,7 @@ describe('contentUploadSchema', () => {
     const result = contentUploadSchema.safeParse({ title: 'Test', type: 'audio', url: 'https://example.com' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Please select a valid content type');
+      expect(result.error.issues[0].message).toBe('Please select a valid content type');
     }
   });
 
@@ -40,7 +40,7 @@ describe('contentUploadSchema', () => {
     const result = contentUploadSchema.safeParse({ title: '', type: 'image', url: 'https://example.com' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Title is required');
+      expect(result.error.issues[0].message).toBe('Title is required');
     }
   });
 
@@ -48,7 +48,7 @@ describe('contentUploadSchema', () => {
     const result = contentUploadSchema.safeParse({ title: 'x'.repeat(101), type: 'image', url: 'https://example.com' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Title must be less than 100 characters');
+      expect(result.error.issues[0].message).toBe('Title must be less than 100 characters');
     }
   });
 
@@ -61,7 +61,7 @@ describe('contentUploadSchema', () => {
     const result = contentUploadSchema.safeParse({ title: 'Test', type: 'image', url: '' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('File or URL is required');
+      expect(result.error.issues[0].message).toBe('File or URL is required');
     }
   });
 
@@ -69,7 +69,7 @@ describe('contentUploadSchema', () => {
     const result = contentUploadSchema.safeParse({ title: 'Test', type: 'image', url: 'https://example.com/' + 'x'.repeat(2000) });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('URL is too long');
+      expect(result.error.issues[0].message).toBe('URL is too long');
     }
   });
 
@@ -77,7 +77,7 @@ describe('contentUploadSchema', () => {
     const result = contentUploadSchema.safeParse({});
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors.length).toBeGreaterThanOrEqual(3);
+      expect(result.error.issues.length).toBeGreaterThanOrEqual(3);
     }
   });
 });
@@ -92,7 +92,7 @@ describe('loginSchema', () => {
     const result = loginSchema.safeParse({ email: '', password: 'password123' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Email is required');
+      expect(result.error.issues[0].message).toBe('Email is required');
     }
   });
 
@@ -100,7 +100,7 @@ describe('loginSchema', () => {
     const result = loginSchema.safeParse({ email: 'not-an-email', password: 'password123' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Please enter a valid email address');
+      expect(result.error.issues[0].message).toBe('Please enter a valid email address');
     }
   });
 
@@ -108,7 +108,7 @@ describe('loginSchema', () => {
     const result = loginSchema.safeParse({ email: 'user@example.com', password: '' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Password is required');
+      expect(result.error.issues[0].message).toBe('Password is required');
     }
   });
 
@@ -116,7 +116,7 @@ describe('loginSchema', () => {
     const result = loginSchema.safeParse({ email: 'user@example.com', password: '12345' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Password must be at least 6 characters');
+      expect(result.error.issues[0].message).toBe('Password must be at least 6 characters');
     }
   });
 
@@ -154,7 +154,7 @@ describe('registerSchema', () => {
     const result = registerSchema.safeParse({ ...validRegister, password: 'Pass1', confirmPassword: 'Pass1' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      const pwError = result.error.errors.find(e => e.path[0] === 'password');
+      const pwError = result.error.issues.find(e => e.path[0] === 'password');
       expect(pwError?.message).toBe('Password must be at least 8 characters');
     }
   });
@@ -163,7 +163,7 @@ describe('registerSchema', () => {
     const result = registerSchema.safeParse({ ...validRegister, password: 'password1', confirmPassword: 'password1' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      const pwError = result.error.errors.find(e => e.path[0] === 'password');
+      const pwError = result.error.issues.find(e => e.path[0] === 'password');
       // The DTO states ONE combined rule, so the client states one too. The old
       // per-rule messages were also misleading: they named a number as
       // mandatory when `@StrongPassword()` accepts a special character instead.
@@ -179,7 +179,7 @@ describe('registerSchema', () => {
     const result = registerSchema.safeParse({ ...validRegister, password: 'Passwordx', confirmPassword: 'Passwordx' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      const pwError = result.error.errors.find(e => e.path[0] === 'password');
+      const pwError = result.error.issues.find(e => e.path[0] === 'password');
       expect(pwError?.message).toBe(
         'Password must contain an uppercase letter, a lowercase letter, and a number or special character',
       );
@@ -190,7 +190,7 @@ describe('registerSchema', () => {
     const result = registerSchema.safeParse({ ...validRegister, confirmPassword: 'Different1' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      const cpError = result.error.errors.find(e => e.path.includes('confirmPassword'));
+      const cpError = result.error.issues.find(e => e.path.includes('confirmPassword'));
       expect(cpError?.message).toBe("Passwords don't match");
     }
   });
@@ -219,7 +219,7 @@ describe('registerSchema', () => {
     const result = registerSchema.safeParse({ ...validRegister, firstName: 'x'.repeat(101) });
     expect(result.success).toBe(false);
     if (!result.success) {
-      const err = result.error.errors.find(e => e.path[0] === 'firstName');
+      const err = result.error.issues.find(e => e.path[0] === 'firstName');
       expect(err?.message).toBe('First name must be at most 100 characters');
     }
   });
@@ -243,7 +243,7 @@ describe('registerSchema', () => {
     const result = registerSchema.safeParse({ ...validRegister, organizationName: 'x'.repeat(256) });
     expect(result.success).toBe(false);
     if (!result.success) {
-      const err = result.error.errors.find(e => e.path[0] === 'organizationName');
+      const err = result.error.issues.find(e => e.path[0] === 'organizationName');
       expect(err?.message).toBe('Organization name must be at most 255 characters');
     }
   });
@@ -264,7 +264,7 @@ describe('playlistCreateSchema', () => {
     const result = playlistCreateSchema.safeParse({ name: '' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Playlist name is required');
+      expect(result.error.issues[0].message).toBe('Playlist name is required');
     }
   });
 
@@ -272,7 +272,7 @@ describe('playlistCreateSchema', () => {
     const result = playlistCreateSchema.safeParse({ name: 'x'.repeat(101) });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Name must be less than 100 characters');
+      expect(result.error.issues[0].message).toBe('Name must be less than 100 characters');
     }
   });
 
@@ -280,7 +280,7 @@ describe('playlistCreateSchema', () => {
     const result = playlistCreateSchema.safeParse({ name: 'Test', description: 'x'.repeat(501) });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Description must be less than 500 characters');
+      expect(result.error.issues[0].message).toBe('Description must be less than 500 characters');
     }
   });
 });
@@ -300,7 +300,7 @@ describe('deviceEditSchema', () => {
     const result = deviceEditSchema.safeParse({ nickname: '' });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Device nickname is required');
+      expect(result.error.issues[0].message).toBe('Device nickname is required');
     }
   });
 
@@ -308,7 +308,7 @@ describe('deviceEditSchema', () => {
     const result = deviceEditSchema.safeParse({ nickname: 'x'.repeat(51) });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Nickname must be less than 50 characters');
+      expect(result.error.issues[0].message).toBe('Nickname must be less than 50 characters');
     }
   });
 
@@ -316,7 +316,7 @@ describe('deviceEditSchema', () => {
     const result = deviceEditSchema.safeParse({ nickname: 'Display', location: 'x'.repeat(101) });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors[0].message).toBe('Location must be less than 100 characters');
+      expect(result.error.issues[0].message).toBe('Location must be less than 100 characters');
     }
   });
 });

@@ -28,6 +28,8 @@ jest.mock('os', () => ({
   }),
 }));
 
+jest.mock('https', () => ({ request: jest.fn() }));
+
 jest.mock('http', () => {
   const actualHttp = jest.requireActual('http');
   return {
@@ -118,6 +120,15 @@ describe('DeviceClient', () => {
   });
 
   describe('requestPairingCode', () => {
+    it('uses TLS for a configured HTTPS endpoint', async () => {
+      const secure = new DeviceClient('https://example.test', 'wss://example.test', mockConfig, mockStore);
+      const request = jest.requireMock('https').request;
+      request.mockImplementationOnce(() => { throw new Error('test transport'); });
+      await expect(secure.requestPairingCode()).rejects.toThrow('test transport');
+      expect(request.mock.calls[0][0].href).toBe('https://example.test/api/v1/devices/pairing/request');
+      expect(http.request).not.toHaveBeenCalled();
+    });
+
     it('should send POST request to pairing endpoint', async () => {
       const mockResponse = {
         statusCode: 200,

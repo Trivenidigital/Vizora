@@ -14,43 +14,22 @@ test.describe('Authentication Flow', () => {
 
     await page.goto('/register');
 
-    // Wait for form to be visible
-    await expect(page.locator('h1')).toContainText(/create (your )?account/i);
-
-    // Wait for form inputs to be ready (React controlled components need this)
-    const firstNameInput = page.locator('#firstName');
-    await firstNameInput.waitFor({ state: 'visible' });
-
-    // Fill registration form - use id selectors for reliability with controlled inputs
-    // Click first to ensure focus, then fill
-    await firstNameInput.click();
-    await firstNameInput.fill('Test');
-
-    await page.locator('#lastName').click();
-    await page.locator('#lastName').fill('User');
-
-    await page.locator('#organization').click();
-    await page.locator('#organization').fill(orgName);
-
-    await page.locator('#email').click();
-    await page.locator('#email').fill(email);
-
-    await page.locator('#password').click();
-    await page.locator('#password').fill(password);
-
-    // Submit stays disabled until confirmPassword matches AND terms are accepted.
-    await page.locator('#confirmPassword').click();
-    await page.locator('#confirmPassword').fill(password);
-
-    await page.locator('#agreeTerms').check();
-
-    // Small delay to ensure form state is updated
-    await page.waitForTimeout(300);
-
-    await expect(page.locator('button[type="submit"]')).toBeEnabled();
+    // Next can keep a hidden Suspense tree alongside the active form during
+    // hydration. Interact only with the visible registration controls.
+    await expect(page.getByRole('heading', { level: 1, name: /create (your )?account/i })).toBeVisible();
+    const form = page.locator('form:visible').filter({ has: page.locator('#agreeTerms') });
+    await form.getByLabel('First Name').fill('Test');
+    await form.getByLabel('Last Name').fill('User');
+    await form.getByLabel('Organization Name').fill(orgName);
+    await form.getByLabel('Work Email').fill(email);
+    await form.locator('#password').fill(password);
+    await form.locator('#confirmPassword').fill(password);
+    await form.getByRole('checkbox').check();
+    const submit = form.getByRole('button', { name: 'Create Account' });
+    await expect(submit).toBeEnabled();
 
     // Submit and wait for navigation (or error)
-    await page.click('button[type="submit"]');
+    await submit.click();
 
     /*
      * 30s under a 60s test budget. 15s was tight enough that the navigation

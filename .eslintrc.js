@@ -28,6 +28,14 @@ module.exports = {
   },
   overrides: [
     {
+      files: ["web/src/**/*.ts", "web/src/**/*.tsx"],
+      plugins: ["react-hooks"],
+      rules: {
+        "react-hooks/rules-of-hooks": "error",
+        "react-hooks/exhaustive-deps": "warn",
+      },
+    },
+    {
       files: ["*.spec.ts", "*.e2e-spec.ts", "**/__tests__/**"],
       rules: {
         "@typescript-eslint/no-explicit-any": "off",

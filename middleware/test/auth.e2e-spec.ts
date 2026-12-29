@@ -2,6 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { anonymousWriteHeaders } from './fixtures/anonymous';
 import { AppModule } from '../src/app/app.module';
 import { DatabaseService } from '../src/modules/database/database.service';
 import { SanitizeInterceptor } from '../src/modules/common/interceptors/sanitize.interceptor';
@@ -29,6 +31,7 @@ describe('Auth (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.use(cookieParser());
     
     // Apply same configuration as main.ts
     
@@ -51,7 +54,9 @@ describe('Auth (e2e)', () => {
     // CRITICAL: Apply XSS sanitization interceptor
     app.useGlobalInterceptors(new SanitizeInterceptor());
     
-    await app.init();
+    // Concurrent signup requests need one stable listener. Supertest otherwise
+    // closes its ephemeral server as soon as the first response arrives.
+    await app.listen(0, '127.0.0.1');
     db = moduleFixture.get<DatabaseService>(DatabaseService);
   });
 
@@ -88,6 +93,28 @@ describe('Auth (e2e)', () => {
           userId = res.body.data.user.id;
           organizationId = res.body.data.user.organizationId;
         });
+    });
+
+    it.each(['email', 'slug'])('returns 409 and rolls back a concurrent duplicate %s', async (field) => {
+      const prefix = `race-${field}-${timestamp}`;
+      const attempts = [0, 1].map(index => ({
+        ...testUser,
+        email: `${prefix}-${field === 'email' ? 0 : index}@example.com`,
+        organizationSlug: `${prefix}-${field === 'slug' ? 0 : index}`,
+      }));
+      const where = { slug: { in: attempts.map(dto => dto.organizationSlug) } };
+      try {
+        const responses = await Promise.all(attempts.map(dto =>
+          request(app.getHttpServer()).post('/api/auth/register').send(dto),
+        ));
+        expect(responses.map(r => r.status).sort()).toEqual([201, 409]);
+        expect(responses.find(r => r.status === 409)?.body.message).toMatch(
+          field === 'email' ? /email already exists/i : /slug already taken/i,
+        );
+        expect(await db.organization.count({ where })).toBe(1);
+      } finally {
+        await db.organization.deleteMany({ where });
+      }
     });
 
     it('should reject registration with duplicate email', () => {
@@ -254,27 +281,23 @@ describe('Auth (e2e)', () => {
     it('should reject logout without auth token', () => {
       return request(app.getHttpServer())
         .post('/api/auth/logout')
+        .set(anonymousWriteHeaders)
         .expect(401);
     });
   });
 
   describe('Rate Limiting', () => {
-    it('should enforce rate limits on login endpoint', async () => {
-      const requests = Array(10).fill(null).map(() =>
-        request(app.getHttpServer())
-          .post('/api/auth/login')
-          .send({
-            email: 'ratelimit@test.com',
-            password: 'test',
-          })
-      );
+    it('locks out an account after ten failed attempts', async () => {
+      // Serial attempts keep Supertest from closing a shared ephemeral server
+      // while requests are still in flight. The account limit is Redis-backed.
+      const login = () => request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({ email: `ratelimit-${timestamp}@example.com`, password: 'test' });
 
-      const responses = await Promise.all(requests);
-      const rateLimited = responses.some(res => res.status === 429);
-      
-      // At least some requests should be rate limited
-      // (Exact behavior depends on rate limit configuration)
-      expect(rateLimited || responses.every(res => res.status === 401)).toBe(true);
+      for (let i = 0; i < 10; i++) {
+        await login().expect(401);
+      }
+      await login().expect(429);
     }, 15000);
   });
 
