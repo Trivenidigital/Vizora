@@ -371,19 +371,21 @@ test('backlog uses current customer-1 C-series launch gate truth', () => {
   );
 });
 
-test('realtime Docker healthcheck probes the prefixed health endpoint', () => {
-  const dockerfile = readRepoFile('docker/Dockerfile.realtime');
+for (const [service, endpoint] of [
+  ['realtime', 'http://127.0.0.1:3002/api/health'],
+  ['middleware', 'http://127.0.0.1:3000/api/v1/health'],
+  ['web', 'http://127.0.0.1:3001/login'],
+] as const) {
+  test(`${service} Docker healthcheck probes the expected local endpoint`, () => {
+    const directives = readRepoFile(`docker/Dockerfile.${service}`)
+      .split(/\r?\n/)
+      .filter(line => /^\s*HEALTHCHECK\s/i.test(line));
 
-  assert.match(dockerfile, /http:\/\/localhost:3002\/api\/health/);
-  assert.doesNotMatch(dockerfile, /localhost:3002\/health['"]/);
-});
-
-test('middleware Docker healthcheck probes the versioned health endpoint', () => {
-  const dockerfile = readRepoFile('docker/Dockerfile.middleware');
-
-  assert.match(dockerfile, /http:\/\/localhost:3000\/api\/v1\/health/);
-  assert.doesNotMatch(dockerfile, /localhost:3000\/api\/health['"]/);
-});
+    assert.equal(directives.length, 1);
+    // Only the actual probe counts. A URL in a comment cannot satisfy the gate.
+    assert.deepEqual(directives[0].match(/https?:\/\/[^'"\s]+/g), [endpoint]);
+  });
+}
 
 test('Docker README documents current app service health endpoints', () => {
   const readme = readRepoFile('docker/README.md');
