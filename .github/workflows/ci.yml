@@ -305,8 +305,18 @@ jobs:
             -e AWS_ACCESS_KEY_ID="$MINIO_ACCESS_KEY" -e AWS_SECRET_ACCESS_KEY="$MINIO_SECRET_KEY" \
             chrislusf/seaweedfs@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef \
             server -s3 -s3.port=9000
-          # An unsigned root request may return 403 once storage is listening.
-          curl --retry 15 --retry-connrefused --retry-delay 2 -sS -o /dev/null http://127.0.0.1:9000/
+          # Docker can reset connections while the S3 gateway starts. An
+          # unsigned request may return 403 once the gateway is ready.
+          for attempt in {1..30}; do
+            if code=$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:9000/); then
+              case "$code" in 200|403) echo "S3 ready (HTTP $code)"; exit 0 ;; esac
+            fi
+            sleep 2
+          done
+          echo "::error::S3 did not become ready (last HTTP status $code)"
+          docker logs --tail 50 vizora-s3
+          exit 1
+
       - name: Generate Prisma client
         run: |
           pnpm --filter @vizora/database exec prisma generate
