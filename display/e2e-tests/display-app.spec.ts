@@ -10,11 +10,20 @@ const realtime = 'ws://127.0.0.1:3002';
 
 test('a fresh display pairs, displays an uploaded image and restores it after renderer reload', async ({ request }) => {
   const profile = await mkdtemp(path.join(tmpdir(), 'vizora-e2e-'));
+  const restrictedRunner = process.platform === 'linux' &&
+    process.env.GITHUB_ACTIONS === 'true' && process.env.VIZORA_E2E_NO_USERNS === '1';
   const app = await electron.launch({
     executablePath: require('electron'),
-    args: [`--user-data-dir=${profile}`, root],
+    args: [
+      ...(restrictedRunner ? ['--no-sandbox'] : []),
+      `--user-data-dir=${profile}`,
+      root,
+    ],
     env: { ...process.env, NODE_ENV: 'production', DEVICE_TOKEN: '', API_URL: api, REALTIME_URL: realtime },
     timeout: 15000,
+  }).catch(async error => {
+    await rm(profile, { recursive: true, force: true });
+    throw error;
   });
   try {
     const page = await app.firstWindow();

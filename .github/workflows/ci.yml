@@ -47,7 +47,7 @@ jobs:
           POSTGRES_PASSWORD: test_pass
           POSTGRES_DB: test_db
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U test_user -d test_db"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -150,7 +150,7 @@ jobs:
           POSTGRES_PASSWORD: test_pass
           POSTGRES_DB: migrate_db
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U test_user -d migrate_db"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -184,7 +184,7 @@ jobs:
           POSTGRES_PASSWORD: test_pass
           POSTGRES_DB: test_db
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U test_user -d test_db"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -246,7 +246,7 @@ jobs:
           POSTGRES_PASSWORD: test_pass
           POSTGRES_DB: test_db
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U test_user -d test_db"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -355,11 +355,18 @@ jobs:
           wait_for realtime   http://localhost:3002/api/health    || { tail -50 /tmp/realtime.log;   exit 1; }
           wait_for web        http://localhost:3001/login         || { tail -50 /tmp/web.log;        exit 1; }
 
+      - name: Pair the Electron player and verify image playback after reload
+        run: |
+          # Hosted Ubuntu runners can restrict unprivileged user namespaces.
+          # Keep the fallback local to this disposable Xvfb test process.
+          if [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" == 1 ]] ||
+             ! unshare --user --map-root-user true 2>/dev/null; then
+            export VIZORA_E2E_NO_USERNS=1
+          fi
+          xvfb-run -a pnpm test:e2e:display
+
       - name: Run Playwright suite
         run: npx playwright test
-
-      - name: Pair the Electron player and verify image playback after reload
-        run: xvfb-run -a pnpm test:e2e:display
 
       - name: Service logs on failure
         if: failure()
