@@ -1,7 +1,7 @@
 import BacklogClient from './page-client';
 
 export const metadata = {
-  title: 'Project Backlog | Vizora Admin',
+  title: { absolute: 'Project Backlog | Vizora Admin' },
 };
 
 export default function BacklogPage() {

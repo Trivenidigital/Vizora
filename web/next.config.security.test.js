@@ -4,6 +4,19 @@ const {
 } = require('./next.config.security');
 
 describe('next.config security headers', () => {
+  it.each(['development', 'production', 'test', undefined])(
+    'limits React debugging eval to development on both routes (%s)',
+    nodeEnv => {
+      const routes = buildSecurityHeaderRoutes({ nodeEnv, socketUrl: 'https://rt.vizora.example' });
+      expect(routes).toHaveLength(2);
+      for (const route of routes) {
+        const csp = route.headers.find(header => header.key === 'Content-Security-Policy').value;
+        const script = csp.split('; ').find(part => part.startsWith('script-src '));
+        expect(script.split(' ').includes("'unsafe-eval'")).toBe(nodeEnv === 'development');
+      }
+    },
+  );
+
   it('rejects malformed public URL values before they reach CSP headers', () => {
     expect(() => parseOriginSafe('NEXT_PUBLIC_SOCKET_URL', 'https://vizora.cloud\nbad')).toThrow(
       /Invalid NEXT_PUBLIC_SOCKET_URL/,

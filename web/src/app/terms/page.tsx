@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service — Vizora',
+  title: 'Terms of Service',
   description: 'Terms of Service for Vizora digital signage platform.',
 };
 

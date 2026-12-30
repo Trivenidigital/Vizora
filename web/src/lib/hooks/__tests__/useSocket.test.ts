@@ -9,6 +9,7 @@ const mockSocket = {
   emit: jest.fn(),
   once: jest.fn(),
   close: jest.fn(),
+  connect: jest.fn(),
   id: 'test-socket-id',
   io: {
     on: jest.fn(),
@@ -30,6 +31,29 @@ describe('useSocket', () => {
     mockSocket.once.mockReset();
     mockSocket.close.mockReset();
     mockSocket.io.on.mockReset();
+  });
+
+  it('waits out a connection limit and cancels pending retries on unmount', () => {
+    jest.useFakeTimers();
+    try {
+      const { result, unmount } = renderHook(() => useSocket({ url: 'http://localhost:3002' }));
+      const handler = (name: string) => mockSocket.on.mock.calls.find(([event]) => event === name)?.[1];
+      act(() => {
+        handler('error')({ message: 'rate_limited' });
+        handler('disconnect')('io server disconnect');
+        jest.advanceTimersByTime(60000);
+      });
+      expect(result.current.connectionError).toMatch(/rate limit/);
+      expect(mockSocket.connect).not.toHaveBeenCalled();
+      act(() => { jest.advanceTimersByTime(1000); });
+      expect(mockSocket.connect).toHaveBeenCalledTimes(1);
+      act(() => { handler('disconnect')('io server disconnect'); });
+      unmount();
+      jest.runOnlyPendingTimers();
+      expect(mockSocket.connect).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('starts disconnected', () => {
@@ -97,7 +121,10 @@ describe('useSocket', () => {
 
     expect(result.current[0].socket).toBe(mockSocket);
     expect(result.current[1].socket).toBe(mockSocket);
-    expect(mockSocket.emit).toHaveBeenCalledWith('join:organization', { organizationId: 'org-1' });
+    expect(io).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+      withCredentials: true, auth: { organizationId: 'org-1' },
+    }));
+    expect(mockSocket.emit).not.toHaveBeenCalledWith('join:organization', expect.anything());
 
     const firstListener = jest.fn();
     const secondListener = jest.fn();

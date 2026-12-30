@@ -1,7 +1,7 @@
 import SystemHealthClient from './page-client';
 
 export const metadata = {
-  title: 'System Health Monitor | Vizora Admin',
+  title: { absolute: 'System Health Monitor | Vizora Admin' },
 };
 
 export default function SystemHealthPage() {

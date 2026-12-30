@@ -1,7 +1,7 @@
 import type { Viewport } from 'next';
 
 export const metadata = {
-  title: 'Vizora Display',
+  title: { absolute: 'Vizora Display' },
   description: 'Web-based Vizora display client',
 };
 

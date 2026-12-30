@@ -3,7 +3,7 @@ import RegisterContent from '../register-content';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
 export const metadata = {
-  title: 'Register - Vizora',
+  title: 'Register',
   description: 'Create a new Vizora account',
 };
 

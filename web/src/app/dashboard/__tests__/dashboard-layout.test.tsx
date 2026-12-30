@@ -126,7 +126,10 @@ describe('DashboardLayout shared socket integration', () => {
       connectHandler?.();
     });
 
-    expect(mockSocket.emit).toHaveBeenCalledWith('join:organization', { organizationId: 'org-1' });
+    expect(io).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+      withCredentials: true, auth: { organizationId: 'org-1' },
+    }));
+    expect(mockSocket.emit).not.toHaveBeenCalledWith('join:organization', expect.anything());
     await waitFor(() => {
       expect(mockSocket.on).toHaveBeenCalledWith('notification:new', expect.any(Function));
       expect(mockSocket.on).toHaveBeenCalledWith('device:status', expect.any(Function));

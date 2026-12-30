@@ -38,9 +38,11 @@ export function usePairing() {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pausedUntilRef = useRef(0);
   const mountedRef = useRef(true);
+  const requesting = useRef(false);
 
   // Check for stored credentials on mount
   useEffect(() => {
+    mountedRef.current = true;
     const stored = getStoredCredentials();
     if (stored) {
       setCredentials(stored);
@@ -52,6 +54,9 @@ export function usePairing() {
   }, []);
 
   const requestPairingCode = useCallback(async () => {
+    // A repeated mount effect or double click must share the pending code request.
+    if (requesting.current) return;
+    requesting.current = true;
     setIsPairing(true);
     setError(null);
     setPairingCode(null);
@@ -67,6 +72,9 @@ export function usePairing() {
         body: JSON.stringify({ deviceIdentifier, metadata }),
       });
 
+      if (res.status === 429) {
+        throw new Error('Too many pairing requests. Wait a minute and try again.');
+      }
       if (!res.ok) {
         throw new Error(`Pairing request failed: ${res.status}`);
       }
@@ -86,6 +94,8 @@ export function usePairing() {
       const msg = err instanceof Error ? err.message : 'Failed to request pairing code';
       setError(msg);
       setIsPairing(false);
+    } finally {
+      requesting.current = false;
     }
   }, []);
 

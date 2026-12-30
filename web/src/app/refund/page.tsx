@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Return & Refund Policy — Vizora',
+  title: 'Return & Refund Policy',
   description: 'Return and refund policy for the Vizora digital signage platform.',
 };
 

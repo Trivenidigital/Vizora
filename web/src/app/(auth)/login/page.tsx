@@ -3,7 +3,7 @@ import LoginContent from '../login-content';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
 export const metadata = {
-  title: 'Login - Vizora',
+  title: 'Login',
   description: 'Login to your Vizora account',
 };
 

@@ -3,7 +3,7 @@ import ResetPasswordContent from '../reset-password-content';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
 export const metadata = {
-  title: 'Reset Password - Vizora',
+  title: 'Reset Password',
   description: 'Create a new password for your Vizora account',
 };
 
