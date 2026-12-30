@@ -1399,7 +1399,7 @@ export default function ContentClient() {
  return (
  <div className="flex h-full">
  {/* Folder Sidebar - hidden on mobile */}
- <div className="hidden lg:block w-64 flex-shrink-0 bg-[var(--surface)] border-r border-[var(--border)] pr-4">
+ <div role="region" aria-label="Content folders" className="hidden lg:block w-64 flex-shrink-0 bg-[var(--surface)] border border-[var(--border)] rounded-xl p-3">
  <FolderTree
  folders={folders}
  selectedFolderId={selectedFolderId}
@@ -1416,10 +1416,10 @@ export default function ContentClient() {
  </div>
 
  {/* Main Content Area */}
- <div className="flex-1 overflow-auto p-6 space-y-6">
+ <div className="flex-1 min-w-0 overflow-auto lg:pl-6 space-y-6">
  <toast.ToastContainer />
 
- <div className="flex justify-between items-center">
+ <div className="vz-page-heading flex justify-between items-center">
  <div>
  <h2 className="eh-dash-title text-2xl">Content Library</h2>
  <p className="mt-1 text-sm text-[var(--foreground-secondary)] flex items-center gap-2">
@@ -1460,7 +1460,7 @@ export default function ContentClient() {
  {/* Unified Toolbar */}
  <div className="eh-toolbar flex-wrap gap-3">
  {/* Search - takes available space */}
- <div className="flex-1 min-w-[200px]">
+ <div className="flex-1 min-w-[min(245px,100%)]">
  <SearchFilter
  value={searchQuery}
  onChange={(value) => {
@@ -1473,7 +1473,7 @@ export default function ContentClient() {
  </div>
 
  {/* Type filter pills - inline */}
- <div className="flex gap-1.5">
+ <div className="flex flex-wrap gap-1.5">
  {['all', 'image', 'video', 'pdf', 'url'].map((type) => (
  <button
  key={type}
@@ -1925,7 +1925,7 @@ export default function ContentClient() {
  </table>
  </div>
  ) : (
- <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+ <div className="vz-content-grid">
  {filteredContent.map((item) => (
  <div
  key={item.id}

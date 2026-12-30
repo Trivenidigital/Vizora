@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { apiClient } from '@/lib/api';
 import { forgotPasswordSchema } from '@/lib/validation';
 import { z } from 'zod';
-import ValuePanel from '@/components/auth/ValuePanel';
+import ValuePanel, { AuthLogo } from '@/components/auth/ValuePanel';
 import FormField from '@/components/auth/FormField';
 
 export default function ForgotPasswordContent() {
@@ -85,27 +85,14 @@ export default function ForgotPasswordContent() {
   return (
     <div className="min-h-screen flex bg-[var(--background)]">
       {/* Left — Value Proposition */}
-      <div className="hidden md:flex md:w-[35%] lg:w-[38%]">
+      <div className="hidden md:flex md:w-[46%]">
         <ValuePanel variant="forgot-password" />
       </div>
 
       {/* Right — Form */}
-      <div className="flex-1 flex flex-col justify-center lg:justify-start px-6 py-8 sm:px-10 lg:pl-6 lg:pr-10 lg:pt-28 xl:pl-8 xl:pr-14">
-        {/* Mobile-only compact trust banner */}
-        <div className="md:hidden mb-8">
-          <div className="flex items-center gap-2.5 mb-4">
-            <div className="w-7 h-7 rounded-lg bg-[var(--primary)] flex items-center justify-center">
-              <span className="text-[var(--primary-contrast)] font-bold text-xs font-mono">V</span>
-            </div>
-            <span className="text-[var(--foreground)] font-semibold text-sm">Vizora</span>
-          </div>
-          <p className="text-[var(--foreground-tertiary)] text-sm">
-            Secure account recovery.{' '}
-            <span className="text-[var(--primary-ink)] font-medium">We&apos;ll help you get back in.</span>
-          </p>
-        </div>
-
-        <div className="w-full max-w-md lg:max-w-2xl mx-auto md:mx-0">
+      <div className="vz-form-pane">
+        <div className="md:hidden mb-8"><AuthLogo /></div>
+        <div className="w-full">
           {!sent ? (
             <>
               <h1 className="text-2xl sm:text-3xl font-bold text-[var(--foreground)] eh-heading mb-2 auth-field-enter">

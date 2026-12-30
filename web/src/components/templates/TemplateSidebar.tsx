@@ -124,7 +124,7 @@ export default function TemplateSidebar({
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 2L14.09 8.26L20 9.27L15.55 13.97L16.91 20L12 16.9L7.09 20L8.45 13.97L4 9.27L9.91 8.26L12 2Z" />
               </svg>
-              AI Designer coming soon
+              AI Designer
               <span className="ml-auto text-[10px] font-semibold bg-brand/15 text-[var(--primary-ink)] px-1.5 py-0.5 rounded-full">Soon</span>
             </button>
           </nav>

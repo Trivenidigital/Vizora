@@ -109,7 +109,7 @@ export const BANNER_TONE: Record<BannerTone, ToneStyle> = {
 export const BANNER_ROW =
   'px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4';
 export const BANNER_MESSAGE =
-  'text-sm truncate sm:whitespace-normal sm:overflow-visible';
+  'text-xs leading-5 sm:text-sm';
 export const BANNER_ACTION =
   'shrink-0 px-4 py-1.5 text-sm font-semibold rounded-md transition-colors';
 export const BANNER_QUIET_ACTION =

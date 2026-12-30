@@ -585,18 +585,20 @@ export default function SettingsPage() {
 
    {/* Primary Color */}
    <div>
-     <label className="block text-sm font-semibold text-[var(--foreground-secondary)] mb-2">
+     <label htmlFor="brand-hex" className="block text-sm font-semibold text-[var(--foreground-secondary)] mb-2">
        Primary Color
      </label>
-     <div className="flex items-center gap-3">
+     <div className="flex flex-wrap items-center gap-3">
        <input
          type="color"
+         aria-label="Choose primary color"
          value={brandingForm.primaryColor}
          onChange={(e) => setBrandingForm({ ...brandingForm, primaryColor: e.target.value })}
          className="w-10 h-10 rounded-lg border border-[var(--border)] cursor-pointer p-0.5"
        />
        <input
          type="text"
+         id="brand-hex"
          value={brandingForm.primaryColor}
          onChange={(e) => {
            const v = e.target.value;
@@ -608,14 +610,16 @@ export default function SettingsPage() {
          className="eh-input w-32 px-3 py-2 border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] rounded-lg focus:ring-2 focus:ring-[var(--primary-ink)] focus:border-transparent font-mono text-sm"
        />
        {/* Quick presets */}
-       <div className="flex gap-1.5">
-         {['#00E5A0', '#3B82F6', '#8B5CF6', '#EF4444', '#F59E0B', '#EC4899'].map(color => (
+       <div className="flex flex-wrap gap-1.5">
+         {['#154C38', '#00E5A0', '#3B82F6', '#8B5CF6', '#EF4444', '#F59E0B', '#EC4899'].map(color => (
            <button
              key={color}
              onClick={() => setBrandingForm({ ...brandingForm, primaryColor: color })}
              className={`w-7 h-7 rounded-md border-2 transition ${brandingForm.primaryColor === color ? 'border-[var(--foreground)] scale-110' : 'border-[var(--border)] hover:scale-105'}`}
              style={{ backgroundColor: color }}
              title={color}
+             aria-label={color}
+             aria-pressed={brandingForm.primaryColor === color}
            />
          ))}
        </div>

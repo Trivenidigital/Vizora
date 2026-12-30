@@ -6,7 +6,7 @@ import { apiClient } from '@/lib/api';
 import { registerSchema, validateRegisterField } from '@/lib/validation';
 import { fieldErrorsFromApiError, userFacingMessage } from '@/lib/error-handler';
 import { z } from 'zod';
-import ValuePanel from '@/components/auth/ValuePanel';
+import ValuePanel, { AuthLogo } from '@/components/auth/ValuePanel';
 import FormField from '@/components/auth/FormField';
 import PasswordInput from '@/components/auth/PasswordInput';
 import PasswordChecklist from '@/components/auth/PasswordChecklist';
@@ -191,27 +191,14 @@ export default function RegisterContent() {
   return (
     <div className="min-h-screen flex bg-[var(--background)]">
       {/* Left — Value Proposition */}
-      <div className="hidden md:flex md:w-[35%] lg:w-[38%]">
+      <div className="hidden md:flex md:w-[46%]">
         <ValuePanel variant="register" />
       </div>
 
       {/* Right — Registration Form */}
-      <div className="flex-1 flex flex-col justify-center lg:justify-start px-6 py-8 sm:px-10 lg:pl-6 lg:pr-10 lg:pt-28 xl:pl-8 xl:pr-14">
-        {/* Mobile-only compact trust banner */}
-        <div className="md:hidden mb-8">
-          <div className="flex items-center gap-2.5 mb-4">
-            <div className="w-7 h-7 rounded-lg bg-[var(--primary)] flex items-center justify-center">
-              <span className="text-[var(--primary-contrast)] font-bold text-xs font-mono">V</span>
-            </div>
-            <span className="text-[var(--foreground)] font-semibold text-sm">Vizora</span>
-          </div>
-          <p className="text-[var(--foreground-tertiary)] text-sm">
-            Manage every display from one place.{' '}
-            <span className="text-[var(--primary-ink)] font-medium">Free for 30 days.</span>
-          </p>
-        </div>
-
-        <div className="w-full max-w-md lg:max-w-2xl mx-auto md:mx-0">
+      <div className="vz-form-pane">
+        <div className="md:hidden mb-8"><AuthLogo /></div>
+        <div className="w-full">
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--foreground)] eh-heading mb-2">
             Create your account
           </h1>
@@ -258,8 +245,7 @@ export default function RegisterContent() {
               />
             </div>
 
-            {/* Row 1: Name + Organization — 3 cols on xl, 2 on sm */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-3 auth-field-enter auth-field-enter-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-3 auth-field-enter auth-field-enter-1">
               <FormField
                 id="firstName"
                 label="First Name"
@@ -284,7 +270,7 @@ export default function RegisterContent() {
                 autoComplete="family-name"
                 enterKeyHint="next"
               />
-              <div className="sm:col-span-2 xl:col-span-1">
+              <div className="sm:col-span-2">
                 <FormField
                   id="organization"
                   label="Organization Name"
@@ -301,8 +287,7 @@ export default function RegisterContent() {
               </div>
             </div>
 
-            {/* Row 2: Email + Password — 2 cols on lg */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-3 auth-field-enter auth-field-enter-2">
+            <div className="grid gap-4 auth-field-enter auth-field-enter-2">
               <div>
                 <FormField
                   id="email"
@@ -368,9 +353,8 @@ export default function RegisterContent() {
               </div>
             </div>
 
-            {/* Row 3: Confirm Password — half-width on lg to align with password column */}
-            <div className="lg:grid lg:grid-cols-2 lg:gap-3 auth-field-enter auth-field-enter-3">
-              <div className="lg:col-start-2">
+            <div className="auth-field-enter auth-field-enter-3">
+              <div>
                 <label
                   htmlFor="confirmPassword"
                   className="block text-[13px] font-semibold text-[var(--foreground-secondary)] mb-1.5"
@@ -455,7 +439,7 @@ export default function RegisterContent() {
             <button
               type="submit"
               disabled={loading || success || !allFieldsFilled}
-              className="w-full sm:w-auto sm:min-w-[220px] sm:mx-auto sm:block eh-btn-neon py-3 sm:px-12 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:transform-none disabled:hover:shadow-none auth-field-enter auth-field-enter-5"
+              className="w-full eh-btn-neon py-3 sm:px-12 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:transform-none disabled:hover:shadow-none auth-field-enter auth-field-enter-5"
             >
               {success ? (
                 <span className="flex items-center justify-center gap-2">
@@ -478,6 +462,7 @@ export default function RegisterContent() {
             </button>
           </form>
 
+          {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && (<>
           {/* Divider */}
           <div className="relative mt-5 lg:mt-4">
             <div className="absolute inset-0 flex items-center">
@@ -492,6 +477,7 @@ export default function RegisterContent() {
           <div className="mt-4 lg:mt-3">
             <GoogleSignInButton onSuccess={handleGoogleSignUp} text="signup_with" />
           </div>
+          </>)}
 
           {/* Trust signals */}
           <div className="flex items-center justify-center gap-4 mt-4 lg:mt-3 text-[10px] text-[var(--foreground-tertiary)]">

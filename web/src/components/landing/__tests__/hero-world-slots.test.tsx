@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import Index from '@/app/page';
+import WorldExplorerFixture from '../WorldExplorerFixture';
 
 /**
  * The image path for the hero's world slots with a controlled manifest.
@@ -40,7 +40,7 @@ Element.prototype.scrollIntoView = jest.fn();
 jest.setTimeout(15000);
 
 const renderPage = async () => {
-  const utils = render(<Index />);
+  const utils = render(<WorldExplorerFixture />);
   await screen.findByRole('heading', { level: 1 });
   return utils;
 };

@@ -17,11 +17,12 @@ export interface Command {
 
 interface CommandPaletteProps {
   commands: Command[];
+  showHint?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
-export default function CommandPalette({ commands, open: controlledOpen, onOpenChange }: CommandPaletteProps) {
+export default function CommandPalette({ commands, open: controlledOpen, showHint = true, onOpenChange }: CommandPaletteProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -166,32 +167,7 @@ export default function CommandPalette({ commands, open: controlledOpen, onOpenC
 
   return (
     <>
-      {/*
-        Keyboard shortcut hint — a key cap, so it reads as a key.
-
-        Mono on the card surface: `--foreground-secondary` on `--surface` is
-        8.01:1. It was a borderless chip on `--background-secondary`, which on
-        the ivory substrate is a barely visible smudge.
-
-        The hairline and the soft shadow are what separate it from the page, and
-        the shadow is doing most of that work: `--border` measures 1.30:1 against
-        `--background` and `--border-dark` only 1.52:1, because the Little Worlds
-        hairlines are deliberately low contrast. That is NOT a SC 1.4.11
-        failure — the chip is `pointer-events-none`, so it is an informational
-        label rather than a user interface component, and the 3:1 rule is about
-        identifying components and their states. What has to be legible here is
-        the text, and that is the 8.01:1 above. Do not "fix" the border by
-        reaching for a darker token: none of them reaches 3:1 on this substrate,
-        and a chip that shouted would be worse than one that recedes.
-
-        Restyling this was blocked through Phase 2c and is only possible now
-        because the palette moved off the ROOT layout. While it was mounted
-        there, this chip rendered on the homepage — which is under design review
-        and must stay pixel-identical — and these two lines measurably moved it:
-        `root__1440` by 1482 px, `root__390` by 1464 px. Do not mount the
-        palette globally again; there is nothing to command on a public page.
-      */}
-      {!open && (
+      {showHint && !open && (
         <div className="fixed bottom-4 right-4 px-3 py-2 rounded-lg bg-[var(--surface)] border border-[var(--border)] shadow-[0_2px_8px_rgba(35,38,31,0.10)] text-[var(--foreground-secondary)] font-mono text-xs pointer-events-none z-40">
           ⌘K
         </div>

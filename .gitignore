@@ -88,6 +88,7 @@ uploads/
 /storage/
 # Generated content thumbnails (runtime artifacts of dev uploads).
 # Keep the directory structure but ignore the generated PNGs/JPGs.
+/static/thumbnails/*
 middleware/static/thumbnails/*
 !middleware/static/thumbnails/.gitkeep
 

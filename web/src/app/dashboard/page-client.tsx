@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import {ArrowUpRight, ImageIcon, Plus, Radio, WifiOff} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/api';
@@ -206,8 +207,9 @@ export default function DashboardClient({
  initialSystemHealth = null,
 }: DashboardClientProps) {
  const router = useRouter();
- const { deviceStatuses, isInitialized } = useDeviceStatus();
+ const { deviceStatuses, isInitialized, isConnected } = useDeviceStatus();
  const [stats, setStats] = useState<DashboardStats>(() => initialStats ?? statsFromSamples(initialContent, initialPlaylists));
+ const [library, setLibrary] = useState(initialContent);
  const [recentActivity, setRecentActivity] = useState<any[]>([]);
  const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(initialStorageInfo);
  const [systemHealth, setSystemHealth] = useState<DashboardSystemHealth | null>(
@@ -229,6 +231,7 @@ export default function DashboardClient({
  // Initialize stats from server-fetched data
  useEffect(() => {
  const content = initialContent;
+ setLibrary(content);
  const playlists = initialPlaylists;
  activityContentRef.current = content;
  activityPlaylistsRef.current = playlists;
@@ -302,18 +305,21 @@ export default function DashboardClient({
  return {
  type: 'content',
  iconName: getValidIconName(iconName),
- title: c.title || 'Untitled',
+ title: c.title || c.name || 'Untitled',
  subtitle: `${c.type || 'file'} - ${c.status || 'ready'}`,
  time: c.createdAt,
  };
  }),
- ...playlists.slice(0, 3).map((p: any) => ({
+ ...playlists.slice(0, 3).map((p: any) => {
+ const count=p.itemCount ?? p._count?.items ?? p.items?.length;
+ return {
  type: 'playlist',
  iconName: getValidIconName('playlists'),
  title: p.name || 'Untitled Playlist',
- subtitle: `${p.items?.length || 0} items`,
+ subtitle: typeof count === 'number' ? count + (count === 1 ? ' item' : ' items') : 'Playlist',
  time: p.updatedAt || p.createdAt,
- })),
+ };
+ }),
  ]
  .filter((item) => item.title && item.iconName)
  // Timestamped entries first, newest first; undated ones keep their place at
@@ -360,7 +366,7 @@ export default function DashboardClient({
  const summary = results[0].status === 'fulfilled' ? results[0].value : null;
  const content = results[1].status === 'fulfilled' ? results[1].value.data : null;
  const playlists = results[2].status === 'fulfilled' ? results[2].value.data : null;
- if (content) activityContentRef.current = content;
+ if (content) {activityContentRef.current = content;setLibrary(content);}
  if (playlists) activityPlaylistsRef.current = playlists;
  if (results[3].status === 'fulfilled') {
  setStorageInfo(results[3].value);
@@ -454,14 +460,17 @@ export default function DashboardClient({
  : 'Storage data unavailable';
 
  return (
- <div className="space-y-8">
- <div>
- <h2 className="eh-dash-title text-2xl">Dashboard Overview</h2>
- <p className="mt-2 text-[var(--foreground-secondary)]">
- Welcome to your Vizora dashboard. Here's what's happening.
- </p>
+ <div className="vz-overview">
+ <div className="vz-overview-heading">
+   <div>
+     <p className="vz-kicker">Workspace</p>
+     <h2 className="eh-dash-title">Dashboard Overview</h2>
+   </div>
+   <div className="vz-tools">
+    <span>{isConnected ? <Radio size={17}/> : <WifiOff size={17}/>}{isConnected ? 'Live updates' : 'Updates paused'}</span>
+    <Link href="/dashboard/content"><Plus size={18}/>Add content</Link>
+   </div>
  </div>
-
  {/* Upgrade Banner (shows when approaching limits) */}
  <UpgradeBanner />
 
@@ -485,7 +494,7 @@ export default function DashboardClient({
  )}
 
  {/* Stats Grid */}
- <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+ <div className="vz-stats">
  <Link
  href="/dashboard/devices"
  className="eh-dash-card w-full p-6 text-left hover:-translate-y-[2px] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[var(--primary-ink)] transition-all duration-300 cursor-pointer animate-[fadeIn_0.3s_ease-out]"
@@ -515,7 +524,7 @@ export default function DashboardClient({
  <p className="text-sm text-[var(--foreground-tertiary)]">
  {stats.content.processing > 0
  ? `${stats.content.processing} processing`
- : 'All ready'}
+ : stats.content.total ? 'All ready' : 'No uploads yet'}
  </p>
  </Link>
 
@@ -558,8 +567,29 @@ export default function DashboardClient({
  </div>
  </div>
 
+ {library.length > 0 && (
+ <section className="vz-library" aria-label="Latest content">
+   <div>
+    <h3 className="eh-dash-subtitle">Latest content</h3>
+    <Link href="/dashboard/content">View library <ArrowUpRight size={16}/></Link>
+   </div>
+   <div>
+    {library.slice(0,3).map(item=>(
+     <Link key={item.id ?? item.title} href="/dashboard/content" className="vz-media-card">
+       <div>
+         <ImageIcon size={32} aria-hidden="true"/>
+         {(item.thumbnailUrl || item.thumbnail) && <img alt="" src={item.thumbnailUrl || item.thumbnail} onError={e=>{e.currentTarget.hidden=true}}/>}
+       </div>
+       <strong>{item.title || item.name || 'Untitled'}</strong>
+       <span>{item.type}</span>
+     </Link>
+    ))}
+   </div>
+ </section>
+ )}
+ <div className="vz-columns">
  {/* Quick Actions */}
- <div className="bg-[var(--surface)] rounded-lg border border-[var(--border)] p-6">
+ <div className="vz-actions bg-[var(--surface)] rounded-lg border border-[var(--border)] p-6">
  <div className="flex items-center gap-2 mb-4">
  <h3 className="eh-dash-subtitle text-lg">Quick Actions</h3>
  <HelpIcon content="Common tasks to get started quickly" position="right" />
@@ -615,7 +645,7 @@ export default function DashboardClient({
  </div>
 
  {/* Recent Activity */}
- <div className="bg-[var(--surface)] rounded-lg border border-[var(--border)] p-6">
+ <div role="region" aria-label="Recent Activity" className="vz-activity bg-[var(--surface)] rounded-lg border border-[var(--border)] p-6">
  <h3 className="eh-dash-subtitle text-lg mb-4">Recent Activity</h3>
  {recentActivity.length > 0 ? (
  <div className="space-y-3">
@@ -656,6 +686,7 @@ export default function DashboardClient({
  )}
  </div>
 
+ </div>
  {/* Storage Usage */}
  <div className="bg-[var(--surface)] rounded-lg border border-[var(--border)] p-6">
  <div className="flex items-center justify-between mb-4">

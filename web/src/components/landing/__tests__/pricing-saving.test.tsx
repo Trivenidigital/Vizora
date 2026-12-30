@@ -3,48 +3,10 @@ import { render, screen } from '@testing-library/react';
 import PricingSection, { annualSavingPercent } from '../PricingSection';
 import type { PricingData } from '../PricingSection';
 
-/**
- * The badge is a CLAIM ABOUT PRICE, so it is pinned to the data rather than to a
- * string.
- *
- * It used to read a hardcoded "Save 20%", which was already false before the
- * October price change (the real USD saving was 12.5-16.7%, so it overstated) and
- * would have been false in the other direction afterwards. No test failed either
- * time, because nothing connected the claim to the numbers. These cases exist so
- * that a future price edit which makes the badge wrong fails here instead of
- * shipping.
- *
- * The expectations are written as computed arithmetic, not as copied constants,
- * so a reader can check them without trusting the implementation.
- */
-const USD: PricingData = {
-  region: 'US',
-  currency: 'USD',
-  symbol: '$',
-  basic: { monthly: 8, annual: 6 },
-  pro: { monthly: 10, annual: 7 },
-  locale: 'en-US',
-};
+import { LANDING_PRICES } from '@/lib/landing-prices';
 
-const INR: PricingData = {
-  region: 'IN',
-  currency: 'INR',
-  symbol: '₹',
-  basic: { monthly: 499, annual: 375 },
-  pro: { monthly: 749, annual: 525 },
-  locale: 'en-IN',
-};
+const { US: USD, IN: INR } = LANDING_PRICES;
 
-/*
- * SYNTHETIC, and deliberately not a real region.
- *
- * Both live regions now have Pro as their best tier, so the real fixtures can no
- * longer prove that the function takes a MAXIMUM rather than reading a fixed
- * index — a `pricing.pro` hardcode would pass every USD and INR case above.
- * Pinning that against invented numbers is also stronger than relying on two
- * real regions happening to disagree, which is a property of this quarter prices
- * rather than of the code.
- */
 const BASIC_WINS: PricingData = {
   region: 'US',
   currency: 'USD',
@@ -57,21 +19,9 @@ const BASIC_WINS: PricingData = {
 const pct = (annual: number, monthly: number) => Math.round((1 - annual / monthly) * 100);
 
 describe('annualSavingPercent', () => {
-  it('takes the BEST tier for USD, which is Pro', () => {
-    // basic 25%, pro 30% -> the ceiling the copy claims is 30.
-    expect(pct(6, 8)).toBe(25);
-    expect(pct(7, 10)).toBe(30);
-    expect(annualSavingPercent(USD)).toBe(30);
-  });
-
-  it('takes the BEST tier for INR, which is Pro, and lands on the same ceiling', () => {
-    // basic 24.85% rounds to 25, pro 29.91% rounds to 30 — the same pair of
-    // figures USD gives, which is the point: the page must not advertise a
-    // different best saving depending on where the visitor is.
-    expect(pct(375, 499)).toBe(25);
-    expect(pct(525, 749)).toBe(30);
-    expect(annualSavingPercent(INR)).toBe(30);
-    expect(annualSavingPercent(INR)).toBe(annualSavingPercent(USD));
+  it('compares annual savings for both currencies before display rounding', () => {
+    expect(annualSavingPercent(USD)).toBe(17);
+    expect(annualSavingPercent(INR)).toBe(21);
   });
 
   it('takes BASIC when basic is the better tier, so it is a maximum not an index', () => {
@@ -103,20 +53,20 @@ describe('annualSavingPercent', () => {
 describe('the rendered badge matches the data it was computed from', () => {
   const noop = () => {};
 
-  it('reads 30% for a US visitor', () => {
+  it('reads 17% for a US visitor', () => {
     render(
       <PricingSection billingCycle="monthly" setBillingCycle={noop} pricing={USD} setPricing={noop} />,
     );
     expect(screen.getByText(`Save up to ${annualSavingPercent(USD)}%`)).toBeInTheDocument();
-    expect(screen.getByText('Save up to 30%')).toBeInTheDocument();
+    expect(screen.getByText('Save up to 17%')).toBeInTheDocument();
   });
 
-  it('reads 30% for an India visitor too, from the same code path', () => {
+  it('reads 21% for an India visitor', () => {
     render(
       <PricingSection billingCycle="monthly" setBillingCycle={noop} pricing={INR} setPricing={noop} />,
     );
     expect(screen.getByText(`Save up to ${annualSavingPercent(INR)}%`)).toBeInTheDocument();
-    expect(screen.getByText('Save up to 30%')).toBeInTheDocument();
+    expect(screen.getByText('Save up to 21%')).toBeInTheDocument();
   });
 
   it('renders NO badge before the pricing arrives, rather than a zero', () => {

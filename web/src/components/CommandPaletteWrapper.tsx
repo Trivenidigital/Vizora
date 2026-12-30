@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { Search } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import CommandPalette, { getDefaultCommands, Command } from './CommandPalette';
 
-export default function CommandPaletteWrapper() {
+export default function CommandPaletteWrapper({ searchTarget }: { searchTarget?: HTMLElement | null }) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [commands] = useState<Command[]>(() => getDefaultCommands(router));
@@ -19,7 +21,7 @@ export default function CommandPaletteWrapper() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setIsOpen(prev => !prev);
+        setIsOpen((prev) => !prev);
       }
     };
 
@@ -32,10 +34,21 @@ export default function CommandPaletteWrapper() {
   }, []);
 
   return (
-    <CommandPalette
-      commands={commands}
-      open={isOpen}
-      onOpenChange={handleOpenChange}
-    />
+    <>
+      {searchTarget &&
+        createPortal(
+          <button className="vz-search" type="button" onClick={() => setIsOpen(true)}>
+            <Search size={17} />
+            Search commands{!isOpen && <kbd>⌘K</kbd>}
+          </button>,
+          searchTarget,
+        )}
+      <CommandPalette
+        showHint={searchTarget === undefined}
+        commands={commands}
+        open={isOpen}
+        onOpenChange={handleOpenChange}
+      />
+    </>
   );
 }

@@ -179,9 +179,9 @@ function PlaylistCard({
             src={thumbs[0]}
             alt=""
             loading="lazy"
-            className="h-20 w-20 shrink-0 rounded-xl object-cover"
+            className="aspect-video w-24 sm:w-32 shrink-0 rounded-xl object-contain bg-[var(--viewport-bg)]"
             onError={(e) => {
-              e.currentTarget.src = '/placeholder.png';
+              e.currentTarget.hidden = true;
             }}
           />
         ) : (
@@ -195,7 +195,7 @@ function PlaylistCard({
                   loading="lazy"
                   className="h-full w-full object-cover"
                   onError={(e) => {
-                    e.currentTarget.src = '/placeholder.png';
+                    e.currentTarget.hidden = true;
                   }}
                 />
               ) : (
