@@ -16,6 +16,7 @@ export default function Breadcrumbs() {
       'devices': 'Devices',
       'content': 'Content',
       'playlists': 'Playlists',
+      'quick-create': 'Quick Create',
       'schedules': 'Schedules',
       'analytics': 'Analytics',
       'settings': 'Settings',

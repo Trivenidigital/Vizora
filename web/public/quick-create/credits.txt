@@ -1,0 +1,3 @@
+The 36 food and grocery illustrations in this directory were generated with
+OpenAI ImageGen for Vizora Quick Create. They are sample product images.
+Additional images reused from the homepage are credited in /studio/credits.txt.
