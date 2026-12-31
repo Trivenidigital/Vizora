@@ -8,6 +8,10 @@ module.exports = {
   },
   externals: [
     { sharp: 'commonjs sharp' },
+    // jsdom reads its packaged stylesheet using a path relative to its module.
+    // Keep the sanitizer's dependency tree on disk so bundling cannot relocate
+    // that lookup to middleware/dist and prevent the API from starting.
+    { 'isomorphic-dompurify': 'commonjs isomorphic-dompurify' },
     // class-transformer and class-validator MUST be loaded from node_modules,
     // never bundled. @nestjs/common is external, so its ValidationPipe
     // require()s the CJS class-transformer at runtime; when webpack bundled the

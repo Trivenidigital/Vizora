@@ -1,0 +1,45 @@
+diff --git a/index.js b/index.js
+index 34df47f5ee86cf43e24e0ba7c6b5d3ae98f33c4a..0ead6ad3ae683888524f9d6a2e994c05c30f6f57 100644
+--- a/index.js
++++ b/index.js
+@@ -814,7 +814,7 @@ class HtmlWebpackPlugin {
+    * @param {{headTags: HtmlTagObject[], bodyTags: HtmlTagObject[]}} assetTags The asset tags to inject
+    * @returns {Promise<string>}
+    */
+-  postProcessHtml(
++  async postProcessHtml(
+     compiler,
+     originalHtml,
+     assetsInformationByGroups,
+@@ -915,18 +915,18 @@ class HtmlWebpackPlugin {
+       typeof this.options.minify === "object"
+         ? this.options.minify
+         : {
+-            // https://www.npmjs.com/package/html-minifier-terser#options-quick-reference
++            // https://github.com/j9t/html-minifier#options-quick-reference
+             collapseWhitespace: true,
+             keepClosingSlash: true,
+             removeComments: true,
+             removeRedundantAttributes: true,
+-            removeScriptTypeAttributes: true,
+-            removeStyleLinkTypeAttributes: true,
++            removeDefaultTypeAttributes: true,
+             useShortDoctype: true,
+           };
+ 
+     try {
+-      html = require("html-minifier-terser").minify(html, minifyOptions);
++      const { minify } = await import("html-minifier-terser");
++      html = await minify(html, minifyOptions);
+     } catch (e) {
+       const isParseError = String(e.message).indexOf("Parse Error") === 0;
+ 
+@@ -939,7 +939,7 @@ class HtmlWebpackPlugin {
+           "    minify: false\n|\n" +
+           "See https://github.com/jantimon/html-webpack-plugin#options for details.\n\n" +
+           "For parser dedicated bugs please create an issue here:\n" +
+-          "https://danielruf.github.io/html-minifier-terser/" +
++          "https://github.com/j9t/html-minifier/issues" +
+           "\n" +
+           e.message;
+       }

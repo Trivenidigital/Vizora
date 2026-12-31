@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ThrottlerStorage } from '@nestjs/throttler';
+import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
 import request from 'supertest';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -66,7 +66,7 @@ describe('Display repair — rebind an existing display (e2e)', () => {
   let app: INestApplication;
   let db: DatabaseService;
   let redis: RedisService;
-  let throttlerStorage: ThrottlerStorage;
+  let throttlerStorage: ThrottlerStorageService;
 
   const userIds: string[] = [];
   const organizationIds: string[] = [];
@@ -102,25 +102,19 @@ describe('Display repair — rebind an existing display (e2e)', () => {
     await app.init();
     db = moduleFixture.get<DatabaseService>(DatabaseService);
     redis = moduleFixture.get<RedisService>(RedisService);
-    throttlerStorage = moduleFixture.get<ThrottlerStorage>(ThrottlerStorage);
+    throttlerStorage = moduleFixture.get<ThrottlerStorageService>(ThrottlerStorage);
   }, 60000);
 
   // `POST /devices/pairing/request` carries `@Throttle({ default: { limit: 5 } })`,
   // which fires in test too (PD-4) — and a repair scenario legitimately needs
   // more than five pairing sessions. Reset the counters between tests rather
   // than stubbing the guard, so the guard itself stays real. Reset the hit
-  // counts in place — deleting the keys orphans the storage's own expiry
-  // timers, which then throw on fire.
+  // storage through its lifecycle method. Mutating private counters misses
+  // the hit-expiration ledger in newer releases, causing unrelated scenarios
+  // to inherit 429s. Shutdown clears both the records and their timer safely;
+  // the next increment starts the storage again with the real limits intact.
   beforeEach(() => {
-    const { storage } = throttlerStorage as unknown as {
-      storage: Map<string, { totalHits: Map<string, number>; isBlocked: boolean }>;
-    };
-    for (const record of storage.values()) {
-      for (const key of record.totalHits.keys()) {
-        record.totalHits.set(key, 0);
-      }
-      record.isBlocked = false;
-    }
+    throttlerStorage.onApplicationShutdown();
   });
 
   afterAll(async () => {
