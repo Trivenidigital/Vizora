@@ -77,11 +77,11 @@ export default function CreateTemplatePage() {
           Platform super-admin access is required to create global library templates.
         </p>
         <Link
-          href="/dashboard/templates"
+          href="/dashboard/templates/library"
           className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] text-[var(--primary-contrast)] rounded-lg hover:bg-[var(--primary-light)] transition font-semibold text-sm"
         >
           <Icon name="chevronLeft" size="sm" />
-          Back to Templates
+          Back to classic library
         </Link>
       </div>
     );
@@ -152,7 +152,7 @@ export default function CreateTemplatePage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-4">
           <Link
-            href="/dashboard/templates"
+            href="/dashboard/templates/library"
             className="p-2 rounded-lg bg-[var(--surface)] border border-[var(--border)] hover:bg-[var(--surface-hover)] transition text-[var(--foreground-secondary)]"
             aria-label="Back to templates"
           >
@@ -169,7 +169,7 @@ export default function CreateTemplatePage() {
         </div>
         <div className="flex items-center gap-3">
           <Link
-            href="/dashboard/templates"
+            href="/dashboard/templates/library"
             className="px-4 py-2.5 text-sm font-medium text-[var(--foreground-secondary)] bg-[var(--surface)] border border-[var(--border)] rounded-lg hover:bg-[var(--surface-hover)] transition"
           >
             Cancel

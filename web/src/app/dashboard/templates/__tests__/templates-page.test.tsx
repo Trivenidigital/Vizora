@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import TemplateLibraryPage from '../page';
+import TemplateLibraryPage from '../library/page';
 
 const mockGetTemplateCategories = jest.fn();
 const mockGetFeaturedTemplates = jest.fn();

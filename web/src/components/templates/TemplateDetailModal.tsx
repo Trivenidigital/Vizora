@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/api';
+import { samplePreview } from '@/components/templates/samplePreview';
 
 interface TemplateDetailModalProps {
   templateId: string;
@@ -113,9 +114,9 @@ export default function TemplateDetailModal({
             <div className="relative h-80 sm:h-96 bg-gradient-to-br from-[var(--viewport-surface)] to-[var(--viewport-bg)] rounded-t-2xl overflow-hidden">
               {previewHtml ? (
                 <iframe
-                  srcDoc={previewHtml}
+                  srcDoc={samplePreview(template.metadata, previewHtml)}
                   className="w-full h-full border-0"
-                  sandbox="allow-scripts"
+                  sandbox=""
                   title={`Preview: ${template.name}`}
                 />
               ) : (

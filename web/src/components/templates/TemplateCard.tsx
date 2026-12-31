@@ -65,7 +65,8 @@ export default function TemplateCard({
 }: TemplateCardProps) {
   const [imgError, setImgError] = useState(false);
   const rawThumb = thumbnailUrl || previewImageUrl;
-  const thumb = rawThumb || null;
+  // Generated thumbnails can be stale or missing on a new storage volume.
+  const thumb = renderedHtml && rawThumb?.startsWith('/static/thumbnails/') ? null : rawThumb;
   const catColor = CATEGORY_COLORS[category || 'general'] || CATEGORY_COLORS.general;
   const diffConfig = DIFFICULTY_CONFIG[difficulty || ''];
 

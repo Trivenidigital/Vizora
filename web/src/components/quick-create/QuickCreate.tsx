@@ -2,14 +2,13 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Search, Trash2, X } from 'lucide-react';
+import { Library, Search, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/lib/hooks/useAuth';
 import {
   catalog,
   Currency,
   Flyer,
   groceries,
-  QUICK_PATH,
   restaurants,
   startFlyer,
 } from './catalog';
@@ -30,7 +29,8 @@ export default function QuickCreate({
 }) {
   const { user, loading } = useAuth();
   if (loading) return <p role="status">Opening Quick Create…</p>;
-  if (!user || !['admin', 'manager'].includes(user.role)) {
+  const canCreate = user?.role === 'admin' || user?.role === 'manager';
+  if (!user || (design && !canCreate)) {
     return (
       <div className={styles.root}>
         <p>Ask an administrator or manager to create flyers.</p>
@@ -41,7 +41,8 @@ export default function QuickCreate({
   const scope = user.organizationId + ':' + user.id;
   return (
     <Workspace
-      key={scope}
+      key={scope + ':' + canCreate}
+      canCreate={canCreate}
       scope={scope}
       brand={user.organization?.name || ''}
       design={design}
@@ -51,11 +52,13 @@ export default function QuickCreate({
 }
 
 function Workspace({
+  canCreate,
   scope,
   brand,
   design,
   resume,
 }: {
+  canCreate: boolean;
   scope: string;
   brand: string;
   design?: string;
@@ -70,7 +73,7 @@ function Workspace({
   const [remove, setRemove] = useState('');
   useEffect(() => {
     let active = true;
-    if (!design || resume) {
+    if (canCreate && (!design || resume)) {
       getDrafts(scope)
         .then((list) => {
           if (active) setDrafts(list);
@@ -87,7 +90,7 @@ function Workspace({
     return () => {
       active = false;
     };
-  }, [scope, design, resume]);
+  }, [scope, design, resume, canCreate]);
   const source = section === 'Drafts' ? [] : sections[section];
   const groups = Array.from(new Set(source.map((t) => t.group)));
   const cards = useMemo(
@@ -119,7 +122,7 @@ function Workspace({
       return (
         <div className={styles.root}>
           <p>This design is unavailable.</p>
-          <Link className={styles.secondary} href={QUICK_PATH}>
+          <Link className={styles.secondary} href="/dashboard/templates">
             All templates
           </Link>
         </div>
@@ -147,13 +150,12 @@ function Workspace({
   }
   return (
     <div className={styles.root}>
-      <Link href="/dashboard/templates" className={styles.back}>
-        <ArrowLeft size={15} /> Template library
-      </Link>
       <div className={styles.top}>
         <div>
           <h1>Quick Create</h1>
-          <p>Start with a finished design. Make it yours in a few clicks.</p>
+          <p>
+            {catalog.length} flyers for Indian restaurants and grocery stores.
+          </p>
         </div>
         <div className={styles.tools}>
           <label className={styles.search}>
@@ -180,6 +182,12 @@ function Workspace({
               <option value="USD">$ USD</option>
             </select>
           )}
+          <Link
+            href="/dashboard/templates/library"
+            className={styles.secondary}
+          >
+            <Library size={16} aria-hidden="true" /> Classic library
+          </Link>
         </div>
       </div>
       <div className={styles.filterBar}>
@@ -188,8 +196,9 @@ function Workspace({
           role="group"
           aria-label="Template collection"
         >
-          {(['All', 'Restaurants', 'Grocery', 'Drafts'] as const).map(
-            (name) => (
+          {(['All', 'Restaurants', 'Grocery', 'Drafts'] as const)
+            .filter((name) => canCreate || name !== 'Drafts')
+            .map((name) => (
               <button
                 key={name}
                 aria-pressed={section === name}
@@ -205,8 +214,7 @@ function Workspace({
                   {name === 'Drafts' ? drafts?.length : sections[name].length}
                 </small>
               </button>
-            ),
-          )}
+            ))}
         </div>
         {section !== 'Drafts' && (
           <select
@@ -222,13 +230,18 @@ function Workspace({
         )}
       </div>
       {error && <p role="alert">{error}</p>}
+      {!canCreate && (
+        <p>
+          View only. An administrator or manager can customize these flyers.
+        </p>
+      )}
       {section === 'Drafts' && (
         <p>One editable draft per template, saved on this browser.</p>
       )}
       <div className={styles.grid}>
         {filtered.map((f) =>
           section !== 'Drafts' ? (
-            <Card key={f.id} flyer={f} />
+            <Card key={f.id} flyer={f} readOnly={!canCreate} />
           ) : (
             <div key={f.id}>
               <Card draft flyer={f} />

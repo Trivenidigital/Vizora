@@ -1,5 +1,17 @@
 import { test, expect } from '@playwright/test';
 
+test.describe('Homepage before hydration', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('keeps the tour controls disabled until their handlers are ready', async ({ page }) => {
+    await page.goto('/');
+    const group = page.getByRole('group', { name: 'Explore the 3D demo' });
+    await expect(group.getByRole('button', { name: 'Café' })).toBeDisabled();
+    await expect(group.getByRole('button', { name: 'Pause motion' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Watch the tour' })).toBeDisabled();
+  });
+});
+
 test.describe('Vizora homepage', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });

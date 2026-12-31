@@ -16,7 +16,12 @@ test.describe('Quick Create', () => {
   }) => {
     test.setTimeout(90000);
     await page.goto('/dashboard/templates');
-    await page.getByRole('link', { name: 'All 60 templates' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Quick Create' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Browse Library' }),
+    ).toHaveCount(0);
     const cards = page.getByRole('link', { name: /^Customize / });
     await expect(cards).toHaveCount(60);
     expect(
@@ -42,6 +47,22 @@ test.describe('Quick Create', () => {
     ).toBeVisible();
     await page.getByLabel('Search flyers').fill('zzzz-no-match');
     await expect(page.getByText(/No matching flyers/)).toBeVisible();
+  });
+
+  test('keeps saved designs accessible separately and supports old gallery links', async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/dashboard\/templates$/);
+    await page.getByRole('link', { name: 'Classic library' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Classic library' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Your Templates' }).click();
+    await page.getByRole('link', { name: 'Quick Create' }).click();
+    await expect(page.getByRole('link', { name: /^Customize / })).toHaveCount(
+      60,
+    );
   });
 
   test('edits a restaurant special, validates it and saves the full image to Content', async ({

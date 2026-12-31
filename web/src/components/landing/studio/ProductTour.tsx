@@ -13,13 +13,15 @@ import {
   X,
 } from 'lucide-react';
 import VizoraMark from '@/components/VizoraMark';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { mountTour } from './tour';
 export type PreviewState = { selections: number[]; offline: boolean; touched: boolean };
 export default function ProductTour({ preview }: { preview: PreviewState }) {
   const container = useRef<HTMLDivElement>(null);
   const state = useRef(preview);
   const tour = useRef<ReturnType<typeof mountTour> | null>(null);
+  // The server renders the buttons before mountTour attaches their native handlers.
+  const [controlsReady, setControlsReady] = useState(false);
   useEffect(() => {
     state.current = preview;
     tour.current?.queue();
@@ -33,6 +35,7 @@ export default function ProductTour({ preview }: { preview: PreviewState }) {
       return;
     const api = mountTour(container.current, state);
     tour.current = api;
+    setControlsReady(true);
     return () => {
       tour.current = null;
       api.dispose();
@@ -58,7 +61,7 @@ export default function ProductTour({ preview }: { preview: PreviewState }) {
             <a className="btn" href="/register">
               Start free <ArrowRight size={20} strokeWidth={1.85} aria-hidden="true" />
             </a>
-            <button className="btn line tour">
+            <button className="btn line tour" disabled={!controlsReady}>
               <PlayCircle size={20} strokeWidth={1.85} aria-hidden="true" /> Watch the tour
             </button>
           </div>
@@ -79,21 +82,21 @@ export default function ProductTour({ preview }: { preview: PreviewState }) {
             </div>
           </div>
           <div className="switcher" role="group" aria-label="Explore the 3D demo">
-            <button className="still circle" aria-label="Pause motion">
+            <button className="still circle" aria-label="Pause motion" disabled={!controlsReady}>
               <Pause size={20} strokeWidth={1.85} aria-hidden="true" />
               <Play size={20} strokeWidth={1.85} aria-hidden="true" />
             </button>
             <span></span>
-            <button data-viewid="0" aria-pressed="true">
+            <button data-viewid="0" aria-pressed="true" disabled={!controlsReady}>
               <LayoutDashboard size={20} strokeWidth={1.85} aria-hidden="true" /> Overview
             </button>
-            <button data-viewid="1">
+            <button data-viewid="1" aria-pressed="false" disabled={!controlsReady}>
               <Utensils size={20} strokeWidth={1.85} aria-hidden="true" /> Restaurant
             </button>
-            <button data-viewid="2">
+            <button data-viewid="2" aria-pressed="false" disabled={!controlsReady}>
               <Coffee size={20} strokeWidth={1.85} aria-hidden="true" /> Café
             </button>
-            <button data-viewid="3">
+            <button data-viewid="3" aria-pressed="false" disabled={!controlsReady}>
               <ShoppingBasket size={20} strokeWidth={1.85} aria-hidden="true" /> Grocery
             </button>
           </div>

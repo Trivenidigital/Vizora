@@ -541,6 +541,12 @@
   }
 }
 @container (max-width:530px) {
+  .top .tools .search {
+    flex: 1 0 100%;
+  }
+  .top .tools .secondary {
+    margin-left: auto;
+  }
   .grid {
     grid-template-columns: 1fr;
   }

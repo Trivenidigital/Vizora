@@ -67,17 +67,14 @@ export default function TemplateHeroSearch({
             mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
           }`}
         >
-          Design your{' '}
-          <span className="text-[var(--primary-ink)]">
-            display
-          </span>
+          Classic library
         </h1>
         <p
           className={`text-[var(--foreground-secondary)] text-base sm:text-lg max-w-xl mb-8 transition-all duration-700 delay-100 ${
             mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
           }`}
         >
-          Browse professionally designed templates and clone one to customize for your screens
+          Browse the original screen templates or open Your Templates to find your saved designs.
         </p>
 
         {/* Search bar */}

@@ -88,7 +88,7 @@ export default function EditPageClient({ templateId }: EditPageClientProps) {
       } catch (err: any) {
         if (cancelled) return;
         toastRef.current.error(err.message || 'Failed to load template');
-        routerRef.current.push('/dashboard/templates');
+        routerRef.current.push('/dashboard/templates/library');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -225,10 +225,10 @@ export default function EditPageClient({ templateId }: EditPageClientProps) {
             Clone this template into your organization before editing it, or use a platform super-admin account for global library templates.
           </p>
           <button
-            onClick={() => router.push('/dashboard/templates')}
+            onClick={() => router.push('/dashboard/templates/library')}
             className="mt-5 rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-[var(--primary-contrast)] transition hover:bg-[var(--primary-light)]"
           >
-            Back to Templates
+            Back to classic library
           </button>
         </div>
       </div>

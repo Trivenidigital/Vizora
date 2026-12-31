@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { apiClient } from '@/lib/api';
+import { samplePreview } from '@/components/templates/samplePreview';
 import { useAuth } from '@/lib/hooks/useAuth';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import TemplateEditor from '@/components/TemplateEditor';
@@ -171,7 +172,7 @@ export default function TemplateDetailPage() {
     try {
       setDeleting(true);
       await apiClient.deleteTemplate(templateId);
-      router.push('/dashboard/templates');
+      router.push('/dashboard/templates/library');
     } catch (err: any) {
       setSaveError(err.message || 'Failed to delete template');
       setDeleting(false);
@@ -245,7 +246,7 @@ export default function TemplateDetailPage() {
     return (
       <div className="space-y-6">
         <Link
-          href="/dashboard/templates"
+          href="/dashboard/templates/library"
           className="inline-flex items-center gap-2 text-sm text-[var(--foreground-secondary)] hover:text-[var(--primary-ink)] transition"
         >
           <Icon name="chevronLeft" size="sm" />
@@ -269,7 +270,7 @@ export default function TemplateDetailPage() {
     <div className="space-y-6">
       {/* Back link */}
       <Link
-        href="/dashboard/templates"
+        href="/dashboard/templates/library"
         className="inline-flex items-center gap-2 text-sm text-[var(--foreground-secondary)] hover:text-[var(--primary-ink)] transition"
       >
         <Icon name="chevronLeft" size="sm" />
@@ -450,8 +451,8 @@ export default function TemplateDetailPage() {
                 ) : previewHtml ? (
                   <div className="mx-auto" style={{ maxWidth: '100%', aspectRatio: '16/9' }}>
                     <iframe
-                      srcDoc={previewHtml}
-                      sandbox="allow-scripts"
+                      srcDoc={samplePreview(template.metadata, previewHtml)}
+                      sandbox=""
                       className="w-full h-full border-0 rounded-lg"
                       title={`Preview of ${template.name}`}
                     />
