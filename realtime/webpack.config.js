@@ -55,11 +55,11 @@ module.exports = {
     }),
     // Ignore Sentry profiling native bindings
     new IgnorePlugin({
-      resourceRegExp: /^@sentry-internal\/node-cpu-profiler$/,
+      resourceRegExp: /^@sentry\/node-cpu-profiler$/,
     }),
     new IgnorePlugin({
       resourceRegExp: /\.node$/,
-      contextRegExp: /@sentry-internal/,
+      contextRegExp: /@sentry[\\/]node-cpu-profiler/,
     }),
   ],
 };
