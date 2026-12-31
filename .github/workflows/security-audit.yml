@@ -16,9 +16,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Check for hardcoded JWTs
         run: pnpm security:no-hardcoded-jwts
-      - name: Block high and critical production advisories
-        run: pnpm audit --prod --audit-level=high
-      # Non-blocking full report so moderate/low + dev-tooling advisories stay visible.
-      - name: Security audit (full report — informational)
-        continue-on-error: true
-        run: pnpm audit --audit-level=moderate
+      - name: Block all dependency security advisories
+        run: pnpm audit --audit-level=low
