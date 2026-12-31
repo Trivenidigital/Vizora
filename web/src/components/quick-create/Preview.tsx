@@ -1,16 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import {
-  catalog,
-  Currency,
-  Flyer,
-  formats,
-  QUICK_PATH,
-  startFlyer,
-} from './catalog';
+import { Currency, Flyer, formats, QUICK_PATH } from './catalog';
 import { drawFlyer } from './render';
 import styles from './quick.module.css';
 
@@ -84,17 +77,14 @@ export function Preview({
 export function Card({
   flyer,
   draft = false,
+  readOnly = false,
 }: {
   flyer: Flyer;
   draft?: boolean;
+  readOnly?: boolean;
 }) {
-  return (
-    <Link
-      href={QUICK_PATH + '?design=' + flyer.id + (draft ? '&draft=1' : '')}
-      prefetch={false}
-      className={styles.card}
-      aria-label={(draft ? 'Resume ' : 'Customize ') + flyer.title}
-    >
+  const content = (
+    <>
       <div className={styles.cardPhoto}>
         <Preview flyer={flyer} thumbnail />
       </div>
@@ -107,10 +97,23 @@ export function Card({
               : flyer.industry + ' · ' + flyer.group}
           </span>
         </div>
-        <span className={styles.open}>
-          <ArrowRight size={17} />
-        </span>
+        {!readOnly && (
+          <span className={styles.open}>
+            <ArrowRight size={17} />
+          </span>
+        )}
       </div>
+    </>
+  );
+  if (readOnly) return <div className={styles.card}>{content}</div>;
+  return (
+    <Link
+      href={QUICK_PATH + '?design=' + flyer.id + (draft ? '&draft=1' : '')}
+      prefetch={false}
+      className={styles.card}
+      aria-label={(draft ? 'Resume ' : 'Customize ') + flyer.title}
+    >
+      {content}
     </Link>
   );
 }
@@ -137,38 +140,4 @@ export function useFlyerCurrency(scope: string) {
     }
   }
   return { currency, changeCurrency };
-}
-
-export function QuickStart({ scope }: { scope: string }) {
-  const { currency } = useFlyerCurrency(scope);
-  const picks = useMemo(
-    () =>
-      ['dum-biryani', 'weekly-offers', 'daily-menu'].map((id) => {
-        const entry = catalog.find((t) => t.id === id)!;
-        return startFlyer(
-          entry,
-          entry.industry === 'Restaurant' ? 'Tamarind Kitchen' : 'Mogra Foods',
-          currency,
-        );
-      }),
-    [currency],
-  );
-  return (
-    <section className={styles.root} aria-label="Quick Create">
-      <div className={styles.top}>
-        <div>
-          <h2>Quick Create</h2>
-          <p>Pick a design, change the prices and share your flyer.</p>
-        </div>
-        <Link href={QUICK_PATH} className={styles.primary}>
-          All 60 templates <ArrowRight size={16} />
-        </Link>
-      </div>
-      <div className={styles.grid}>
-        {picks.map((f) => (
-          <Card key={f.id} flyer={f} />
-        ))}
-      </div>
-    </section>
-  );
 }

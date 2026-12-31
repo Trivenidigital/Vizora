@@ -25,7 +25,6 @@ import {
   palettes,
   Photo,
   photos,
-  QUICK_PATH,
   startFlyer,
   Template,
   validate,
@@ -207,7 +206,7 @@ export default function Editor({
   }
   const back = (
     <Link
-      href={QUICK_PATH}
+      href="/dashboard/templates"
       className={styles.back}
       onClick={(e) => {
         if (
