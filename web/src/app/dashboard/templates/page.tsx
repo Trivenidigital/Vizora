@@ -10,6 +10,7 @@ import TemplateCard from '@/components/templates/TemplateCard';
 import TemplateDetailModal from '@/components/templates/TemplateDetailModal';
 import AIDesignerModal from '@/components/templates/AIDesignerModal';
 import { TemplateGridSkeleton } from '@/components/templates/TemplateCardSkeleton';
+import { QuickStart } from '@/components/quick-create/Preview';
 
 interface TemplateItem {
   id: string;
@@ -303,7 +304,12 @@ export default function TemplateLibraryPage() {
 
   return (
     <div className="space-y-6 -mx-2 sm:-mx-4 lg:-mx-6">
-      {/* Hero Search */}
+      {canUseTemplates && (
+        <div className="px-2 sm:px-4 lg:px-6">
+          <QuickStart scope={user.organizationId + ':' + user.id} />
+        </div>
+      )}
+      {/* Library search */}
       <div className="px-2 sm:px-4 lg:px-6">
         <TemplateHeroSearch
           onSearch={handleSearch}

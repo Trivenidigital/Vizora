@@ -10,6 +10,7 @@ interface DisplayPickerModalProps {
   onClose: () => void;
   onConfirm: (displayIds: string[]) => void;
   loading?: boolean;
+  description?: string;
 }
 
 export default function DisplayPickerModal({
@@ -17,6 +18,7 @@ export default function DisplayPickerModal({
   onClose,
   onConfirm,
   loading = false,
+  description,
 }: DisplayPickerModalProps) {
   const [displays, setDisplays] = useState<Display[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -91,6 +93,7 @@ export default function DisplayPickerModal({
           if (!submitDisabled) handleConfirm();
         }}
       >
+        {description && <p className="text-sm text-[var(--foreground-secondary)]">{description}</p>}
         {/* Loading state */}
         {fetching && (
           <div className="flex items-center justify-center py-12">

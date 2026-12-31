@@ -393,4 +393,28 @@ const chartChrome = {
   hairline: '#ddd5c2',
 };
 
-module.exports = { semanticColors, ehColors, ehCard, tokens, chartSeries, chartChrome, lwSemantic };
+// Quick Create artwork uses fixed colors across workspace themes and PNG exports.
+// Each palette defines the paper, ink, accent and ink on accent, in that order.
+const flyerPalettes = {
+  Tamarind: ['#54172c', '#fff1d3', '#ffd06e', '#55172d'],
+  Saffron: ['#ffcb58', '#432719', '#1a4a32', '#fff4d5'],
+  Leaf: ['#e1f0bf', '#123f2b', '#aa2d19', '#fff5da'],
+  Peacock: ['#074842', '#fffbda', '#eec06a', '#113533'],
+  Rose: ['#fcd5ce', '#682341', '#a9233a', '#fff4db'],
+  Indigo: ['#20274a', '#ffefd6', '#ffab70', '#29213b'],
+  Chilli: ['#9a2819', '#fff4dd', '#ffdb72', '#691f13'],
+  Coconut: ['#fff0cd', '#233e30', '#195039', '#ffefbd'],
+};
+const flyerSurfaces = {
+  logoPaper: '#fff',
+  shadeStart: '#100c09fa',
+  shadeMiddle: '#130e0ace',
+  shadeEnd: '#130e0a0a',
+  fadeStart: '#110d0900',
+  fadeMiddle: '#110d09e6',
+  fadeEnd: '#110d09fa',
+  photoInk: '#fff9ea',
+  frame: '#fff7e2',
+};
+
+module.exports = { semanticColors, ehColors, ehCard, tokens, chartSeries, chartChrome, lwSemantic, flyerPalettes, flyerSurfaces };
