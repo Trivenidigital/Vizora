@@ -1,4 +1,4 @@
-const esm = require('./jest.esm');
+const esm = require('../jest.esm');
 module.exports = {
   moduleFileExtensions: ['js', 'mjs', 'cjs', 'json', 'ts'],
   rootDir: 'test',

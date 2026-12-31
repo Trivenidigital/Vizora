@@ -1,3 +1,4 @@
+const esm = require('../jest.esm');
 module.exports = {
   displayName: 'realtime-e2e',
   preset: 'ts-jest',
@@ -15,11 +16,9 @@ module.exports = {
     '!src/main.ts',
   ],
   coverageDirectory: 'coverage',
-  transformIgnorePatterns: ['node_modules/(?!.*decode-uri-component)'],
+  transformIgnorePatterns: [`node_modules/(?!.*(${esm.packages}))`],
   transform: {
-    'decode-uri-component/.+\\.js$': ['ts-jest', {
-      tsconfig: { allowJs: true, module: 'commonjs', target: 'ES2021' },
-    }],
+    ...esm.transform,
     '^.+\\.(t|j)s$': [
       'ts-jest',
       {
