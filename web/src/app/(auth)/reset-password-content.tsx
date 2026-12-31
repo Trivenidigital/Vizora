@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { apiClient } from '@/lib/api';
 import { resetPasswordSchema } from '@/lib/validation';
 import { z } from 'zod';
-import ValuePanel from '@/components/auth/ValuePanel';
+import ValuePanel, { AuthLogo } from '@/components/auth/ValuePanel';
 import PasswordInput from '@/components/auth/PasswordInput';
 import PasswordChecklist from '@/components/auth/PasswordChecklist';
 
@@ -110,27 +110,14 @@ export default function ResetPasswordContent() {
   return (
     <div className="min-h-screen flex bg-[var(--background)]">
       {/* Left — Value Proposition */}
-      <div className="hidden md:flex md:w-[35%] lg:w-[38%]">
+      <div className="hidden md:flex md:w-[46%]">
         <ValuePanel variant="reset-password" />
       </div>
 
       {/* Right — Content */}
-      <div className="flex-1 flex flex-col justify-center lg:justify-start px-6 py-8 sm:px-10 lg:pl-6 lg:pr-10 lg:pt-28 xl:pl-8 xl:pr-14">
-        {/* Mobile-only compact trust banner */}
-        <div className="md:hidden mb-8">
-          <div className="flex items-center gap-2.5 mb-4">
-            <div className="w-7 h-7 rounded-lg bg-[var(--primary)] flex items-center justify-center">
-              <span className="text-[var(--primary-contrast)] font-bold text-xs font-mono">V</span>
-            </div>
-            <span className="text-[var(--foreground)] font-semibold text-sm">Vizora</span>
-          </div>
-          <p className="text-[var(--foreground-tertiary)] text-sm">
-            Create a new secure password.{' '}
-            <span className="text-[var(--primary-ink)] font-medium">Your account security matters.</span>
-          </p>
-        </div>
-
-        <div className="w-full max-w-md lg:max-w-2xl mx-auto md:mx-0">
+      <div className="vz-form-pane">
+        <div className="md:hidden mb-8"><AuthLogo /></div>
+        <div className="w-full">
           {/* Loading state */}
           {pageState === 'loading' && (
             <div className="flex flex-col items-center justify-center py-16">

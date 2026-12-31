@@ -38,7 +38,7 @@ export default function TemplateHeroSearch({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl">
+    <div className="vz-template-search relative overflow-hidden rounded-2xl">
       {/*
         * CHROME, so it goes light — this hero shows Vizora, not a customer's
         * media (notes.darkPanelDecision). It was a near-black Electric Horizon
@@ -60,16 +60,16 @@ export default function TemplateHeroSearch({
       <div className="absolute inset-0 bg-[var(--background-secondary)]" />
 
       {/* Content */}
-      <div className="relative px-6 py-16 sm:px-10 sm:py-20 lg:py-24 flex flex-col items-center text-center">
+      <div className="relative px-6 py-10 sm:px-10 sm:py-12 flex flex-col items-center text-center">
         {/* Heading */}
         <h1
           className={`font-sora text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[var(--foreground)] mb-3 transition-all duration-700 ${
             mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
           }`}
         >
-          Design Your Perfect{' '}
+          Design your{' '}
           <span className="text-[var(--primary-ink)]">
-            Display
+            display
           </span>
         </h1>
         <p
@@ -99,7 +99,7 @@ export default function TemplateHeroSearch({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search templates... e.g. restaurant menu, sale banner, welcome screen"
+              placeholder="Search templates…"
               className="w-full pl-12 pr-32 py-4 rounded-xl bg-surface/80 backdrop-blur-sm border border-[var(--border)] text-[var(--foreground)] placeholder-[var(--foreground-tertiary)] focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand/40 text-base transition-all"
               autoComplete="off"
             />
@@ -147,7 +147,7 @@ export default function TemplateHeroSearch({
             <path d="M19 2L19.5 3.5L21 4L19.5 4.5L19 6L18.5 4.5L17 4L18.5 3.5L19 2Z" fill="currentColor" opacity="0.6" />
             <path d="M5 18L5.5 19.5L7 20L5.5 20.5L5 22L4.5 20.5L3 20L4.5 19.5L5 18Z" fill="currentColor" opacity="0.6" />
           </svg>
-          AI Designer coming soon
+          AI Designer
           <span className="text-[var(--foreground-secondary)] text-xs font-normal">Soon</span>
         </button>
       </div>

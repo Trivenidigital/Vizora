@@ -1,20 +1,19 @@
+import VizoraMark from '@/components/VizoraMark';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Return & Refund Policy — Vizora',
+  title: 'Return & Refund Policy',
   description: 'Return and refund policy for the Vizora digital signage platform.',
 };
 
 export default function RefundPolicyPage() {
   return (
-    <div className="mkt min-h-screen bg-[var(--background)]">
+    <div className="mkt vz-legal min-h-screen bg-[var(--background)]">
       {/* Header */}
       <header className="border-b border-border/30 bg-surface/80 backdrop-blur-sm">
         <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link href="/" className="text-lg font-semibold text-[var(--foreground)] hover:text-[var(--primary-ink)] transition-colors">
-            Vizora
-          </Link>
+          <Link href="/" className="vz-logo"><VizoraMark />Vizora</Link>
           <nav className="flex items-center gap-4 text-sm text-[var(--foreground-secondary)]">
             <Link href="/terms" className="hover:text-[var(--foreground)] transition-colors">Terms</Link>
             <Link href="/privacy" className="hover:text-[var(--foreground)] transition-colors">Privacy</Link>

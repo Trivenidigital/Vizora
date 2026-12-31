@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   BrandConfig,
@@ -32,13 +33,21 @@ const CustomizationContext = createContext<CustomizationContextType | undefined>
  */
 
 export function CustomizationProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  // Public pages have no organization session. Mount on sign-in, even when
+  // navigation keeps the root layout mounted.
+  if (!/^\/(dashboard|admin)(\/|$)/.test(pathname)) return <>{children}</>;
+  return <OrganizationBranding>{children}</OrganizationBranding>;
+}
+
+function OrganizationBranding({ children }: { children: React.ReactNode }) {
   const [brandConfig, setBrandConfig] = useState<BrandConfig | null>(null);
   const [organizationId, setOrganizationId] = useState<string | null>(null);
-  const [isMounted, setIsMounted] = useState(false);
 
   // Initialize customization from API with localStorage fallback
   useEffect(() => {
-    setIsMounted(true);
+    const controller = new AbortController();
+    const { signal } = controller;
 
     // Load cached config from localStorage as initial value
     const cached = typeof window !== 'undefined' ? localStorage.getItem('brand-config') : null;
@@ -62,17 +71,19 @@ export function CustomizationProvider({ children }: { children: React.ReactNode 
     // Fetch branding from API
     const fetchBranding = async () => {
       try {
-        const orgRes = await fetch('/api/v1/organizations/current', { credentials: 'include' });
+        const orgRes = await fetch('/api/v1/organizations/current', { credentials: 'include', signal });
         if (!orgRes.ok) return;
         const orgJson = await orgRes.json();
         const org = orgJson?.data ?? orgJson;
-        if (!org?.id) return;
+        if (signal.aborted || !org?.id) return;
         setOrganizationId(org.id);
 
-        const brandingRes = await fetch(`/api/v1/organizations/${org.id}/branding`, { credentials: 'include' });
+        const brandingRes = await fetch(`/api/v1/organizations/${org.id}/branding`, { credentials: 'include', signal });
         if (!brandingRes.ok) return;
         const brandingJson = await brandingRes.json();
         const branding = brandingJson?.data ?? brandingJson;
+
+        if (signal.aborted) return;
 
         // Map API branding to BrandConfig
         const apiConfig: BrandConfig = {
@@ -115,7 +126,10 @@ export function CustomizationProvider({ children }: { children: React.ReactNode 
     };
 
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    return () => {
+      controller.abort();
+      window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
 
   const handleUpdateBrandConfig = async (updates: Partial<BrandConfig>) => {
@@ -151,15 +165,10 @@ export function CustomizationProvider({ children }: { children: React.ReactNode 
     return newConfig;
   };
 
-  // Don't render until client-side hydration is complete
-  if (!isMounted || !brandConfig) {
-    return <>{children}</>;
-  }
-
   return (
     <CustomizationContext.Provider
       value={{
-        brandConfig,
+        brandConfig: brandConfig ?? defaultBrandConfig,
         updateBrandConfig: handleUpdateBrandConfig,
         organizationId,
       }}

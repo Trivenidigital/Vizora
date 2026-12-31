@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import Index from '@/app/page';
+import WorldExplorerFixture from '../WorldExplorerFixture';
 
 /**
  * The CSS-3D fallback, with NO render delivered for any place.
@@ -36,7 +36,7 @@ Element.prototype.scrollIntoView = jest.fn();
 jest.setTimeout(15000);
 
 const renderPage = async () => {
-  const utils = render(<Index />);
+  const utils = render(<WorldExplorerFixture />);
   await screen.findByRole('heading', { level: 1 });
   return utils;
 };

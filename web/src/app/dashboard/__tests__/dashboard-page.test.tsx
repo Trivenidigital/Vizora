@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, within, waitFor } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import DashboardClient from '../page-client';
 import { apiClient } from '@/lib/api';
@@ -316,7 +316,9 @@ describe('DashboardClient', () => {
     expect(apiClient.getPlaylists).toHaveBeenCalledTimes(1);
     expect(screen.getByText('7 processing')).toBeInTheDocument();
     expect(screen.getByText('31 ready')).toBeInTheDocument();
-    expect(screen.getByText('Fresh Menu')).toBeInTheDocument();
+    for (const name of ['Latest content', 'Recent Activity']) {
+        expect(within(screen.getByRole('region', { name })).getByText('Fresh Menu')).toBeInTheDocument();
+      }
     expect(screen.getByText('image - ready')).toBeInTheDocument();
     expect(screen.getByText('Lunch Loop')).toBeInTheDocument();
     expect(screen.queryByText(/â/)).not.toBeInTheDocument();
@@ -386,7 +388,9 @@ describe('DashboardClient', () => {
     await waitFor(() => {
       expect(apiClient.getContent).toHaveBeenCalledWith({ page: 1, limit: 3 });
       expect(apiClient.getPlaylists).toHaveBeenCalledWith({ page: 1, limit: 3 });
-      expect(screen.getByText('Recovered Menu')).toBeInTheDocument();
+      for (const name of ['Latest content', 'Recent Activity']) {
+        expect(within(screen.getByRole('region', { name })).getByText('Recovered Menu')).toBeInTheDocument();
+      }
       expect(screen.getByText('Recovered Loop')).toBeInTheDocument();
     });
   });
@@ -459,7 +463,9 @@ describe('DashboardClient', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Some dashboard data could not refresh')).toBeInTheDocument();
-      expect(screen.getByText('Updated Menu')).toBeInTheDocument();
+      for (const name of ['Latest content', 'Recent Activity']) {
+        expect(within(screen.getByRole('region', { name })).getByText('Updated Menu')).toBeInTheDocument();
+      }
     });
     expect(screen.getByText('Content Items').parentElement?.parentElement).toHaveTextContent('1');
   });

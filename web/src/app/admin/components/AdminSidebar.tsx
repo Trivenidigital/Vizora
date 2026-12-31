@@ -1,5 +1,6 @@
 'use client';
 
+import VizoraMark from '@/components/VizoraMark';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -58,7 +59,7 @@ export function AdminSidebar({ collapsed, onToggle }: AdminSidebarProps) {
   };
 
   return (
-    <aside
+    <aside data-admin-rail
       className={`${
         collapsed ? 'w-16' : 'w-64'
       } bg-[var(--background-secondary)] border-r border-[var(--border)] min-h-screen fixed left-0 top-0 z-40 transition-all duration-300 flex flex-col`}
@@ -67,15 +68,7 @@ export function AdminSidebar({ collapsed, onToggle }: AdminSidebarProps) {
       <div className="h-16 flex items-center justify-between px-4 border-b border-[var(--border)]">
         {!collapsed && (
           <div className="flex items-center gap-2">
-            {/* `data-brand-mark`: visual-baseline mask hook, see the matching
-                note in dashboard/layout.tsx. */}
-            <div
-              data-brand-mark
-              className="w-8 h-8 bg-[var(--primary)] rounded-lg flex items-center justify-center"
-            >
-              <span className="text-[var(--primary-contrast)] font-bold text-lg">V</span>
-            </div>
-            <span className="text-[var(--foreground)] font-semibold">Admin</span>
+            <div className="vz-logo" data-brand-mark><VizoraMark />Admin</div>
           </div>
         )}
         <button

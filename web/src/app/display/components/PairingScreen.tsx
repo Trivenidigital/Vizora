@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import VizoraMark from '@/components/VizoraMark';
 import { QRCodeSVG } from 'qrcode.react';
 
 /*
@@ -40,31 +41,10 @@ export function PairingScreen({ code, qrCode, error, isPairing, onRequestCode }:
     : '';
 
   return (
-    <div style={styles.container}>
+    <div className="vz-pair" style={styles.container}>
       <div style={styles.card}>
         <div style={styles.logo}>
-          {/*
-            * The mark is IVORY, not forest. globals.css records that the brand
-            * does not work inside a letterbox — `--primary` on `--viewport-bg`
-            * is 1.62:1 — and refuses to invent a second brand green for dark
-            * grounds. `--accent-brass` would have cleared (5.64:1 here), but it
-            * is declared as a light-substrate FILL, so reaching for it on a dark
-            * ground is inventing the dark accent globals.css declined to add.
-            * Ivory on the ground is 15.71:1.
-            *
-            * `fill`/`stroke` live in `style` rather than as attributes because
-            * `var()` resolves in CSS and not in a presentation attribute.
-            */}
-          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-            <rect width="48" height="48" rx="12" style={{ fill: 'var(--viewport-ink)' }} />
-            <path
-              d="M14 24L22 32L34 16"
-              style={{ stroke: 'var(--viewport-bg)' }}
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <span className="vz-logo"><VizoraMark /></span>
           <h1 style={styles.title}>Vizora Display</h1>
         </div>
 

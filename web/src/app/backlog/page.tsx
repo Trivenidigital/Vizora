@@ -1,7 +1,7 @@
 import BacklogClient from '../admin/backlog/page-client';
 
 export const metadata = {
-  title: 'Project Backlog | Vizora',
+  title: 'Project Backlog',
   description: 'Vizora product backlog and roadmap',
 };
 

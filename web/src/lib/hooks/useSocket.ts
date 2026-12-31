@@ -153,9 +153,11 @@ function useStandaloneSocket(options: UseSocketOptions = {}): UseSocketReturn {
     });
 
     socketRef.current = socket;
+    let throttled = false;
 
     // Connection event handlers
     socket.on('connect', () => {
+      throttled = false;
       setIsConnected(true);
       setConnectionError(null);
       // Clear exhaustion on successful connect
@@ -164,14 +166,19 @@ function useStandaloneSocket(options: UseSocketOptions = {}): UseSocketReturn {
         devLog('[Socket] Connected:', socket.id);
       }
 
-      // Join organization room if organizationId is provided
-      if (auth?.organizationId) {
-        socket.emit('join:organization', { organizationId: auth.organizationId });
-      }
+      // The gateway joins the JWT's organization after authentication.
+      // A second client join here races that asynchronous check.
     });
 
     socket.on('disconnect', (reason) => {
       setIsConnected(false);
+      // A server disconnect does not trigger Socket.IO's built-in retry.
+      if (throttled && reason === 'io server disconnect' && reconnection) {
+        if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = setTimeout(() => {
+          if (socketRef.current === socket && !socket.connected) socket.connect();
+        }, 61000);
+      }
       if (process.env.NODE_ENV === 'development') {
         devLog('[Socket] Disconnected:', reason);
       }
@@ -189,6 +196,13 @@ function useStandaloneSocket(options: UseSocketOptions = {}): UseSocketReturn {
     });
 
     socket.on('error', (error) => {
+      if (error?.message === 'rate_limited') {
+        // The message limit carries a detail and keeps the transport open.
+        throttled = !error.detail;
+        setConnectionError(error.detail || 'Connection rate limit reached');
+        devWarn('[Socket] Rate limit reached', error.detail || 'Connection paused');
+        return;
+      }
       if (process.env.NODE_ENV === 'development') {
         console.error('[Socket] Error:', error);
       }
@@ -197,13 +211,6 @@ function useStandaloneSocket(options: UseSocketOptions = {}): UseSocketReturn {
     // Generic message handler for testing
     socket.on('message', (data) => {
       setLastMessage(data);
-    });
-
-    // Handle organization room join confirmation
-    socket.on('joined:organization', (data) => {
-      if (process.env.NODE_ENV === 'development') {
-        devLog('[Socket] Joined organization room:', data.organizationId);
-      }
     });
 
     // Handle reconnection exhaustion - log once and stop retrying (auto-recovers after cooldown)

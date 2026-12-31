@@ -79,7 +79,7 @@ export default function AdminLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[var(--background)]">
+    <div className="vz-admin min-h-screen bg-[var(--background)]">
       <AdminSidebar
         collapsed={sidebarCollapsed}
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}

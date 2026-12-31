@@ -5,14 +5,8 @@ import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { Reveal } from './shared';
 
-export interface PricingData {
-  region: string;
-  currency: string;
-  symbol: string;
-  basic: { monthly: number; annual: number };
-  pro: { monthly: number; annual: number };
-  locale: string;
-}
+import { LANDING_PRICES, priceLabel, type PricingData } from '@/lib/landing-prices';
+export type { PricingData } from '@/lib/landing-prices';
 
 interface PricingSectionProps {
   billingCycle: 'monthly' | 'annual';
@@ -47,8 +41,9 @@ const CSS = `
 .lwr-card{padding:24px;display:flex;flex-direction:column;position:relative}
 .lwr-card h3{font-family:var(--lw-serif);font-weight:520;font-size:1.35rem;letter-spacing:-.01em}
 .lwr-kind{color:var(--lw-muted);font-size:.76rem;margin:2px 0 18px}
-.lwr-price{display:flex;align-items:baseline;gap:5px;margin-bottom:20px}
+.lwr-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;margin-bottom:20px}
 .lwr-price b{font-family:var(--font-mono),monospace;font-weight:600;font-size:2.6rem;letter-spacing:-.03em}
+.lwr-price small{width:100%;color:var(--lw-muted)}
 .lwr-price span{color:var(--lw-muted);font-size:.8rem}
 .lwr-feats{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
 .lwr-feats li{display:flex;gap:9px;align-items:flex-start;font-size:.86rem;color:var(--lw-ink-2)}
@@ -61,25 +56,7 @@ const CSS = `
 @media (max-width:560px){.lwr-grid{grid-template-columns:1fr}}
 `;
 
-/**
- * The best annual saving on offer, as a whole percentage, or null if there is
- * none to claim.
- *
- * DERIVED, because the badge used to hardcode "Save 20%" and a hardcoded claim
- * about price drifts the moment a price moves. It was already wrong before this
- * change — the real USD saving was 12.5-16.7%, so it OVERSTATED — and after the
- * rise it would have understated instead. Neither failure would have broken a
- * test, which is the problem with a number nothing computes.
- *
- * "Best of the tiers" rather than an average, paired with "up to" in the copy:
- * the tiers differ (USD is 25% on Basic and 30% on Pro), so a single figure is
- * only honest as a ceiling that at least one tier actually reaches. An average
- * would assert a number no tier achieves.
- *
- * Returns null rather than 0 when there is nothing to show, so the caller
- * renders no badge instead of "Save 0%" or NaN. A monthly of 0 is excluded
- * before dividing.
- */
+/** The highest annual saving across the two self-service tiers. */
 export function annualSavingPercent(pricing: PricingData | null): number | null {
   if (!pricing) return null;
   const savings = [pricing.basic, pricing.pro]
@@ -93,6 +70,7 @@ export function annualSavingPercent(pricing: PricingData | null): number | null 
 
 export default function PricingSection({ billingCycle, setBillingCycle, pricing, setPricing }: PricingSectionProps) {
   const saving = annualSavingPercent(pricing);
+  const rates = pricing ?? LANDING_PRICES.US;
   return (
     <section id="pricing" className="lw-pricing scroll-mt-20" aria-labelledby="pricingTitle">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
@@ -129,20 +107,7 @@ export default function PricingSection({ billingCycle, setBillingCycle, pricing,
                 <button
                   type="button"
                   aria-pressed={pricing.region === 'US'}
-                  onClick={() =>
-                    setPricing((prev) =>
-                      prev
-                        ? {
-                            ...prev,
-                            region: 'US',
-                            currency: 'USD',
-                            symbol: '$',
-                            basic: { monthly: 8, annual: 6 },
-                            pro: { monthly: 10, annual: 7 },
-                          }
-                        : prev,
-                    )
-                  }
+                  onClick={() => setPricing(LANDING_PRICES.US)}
                 >
                   USD
                 </button>
@@ -150,20 +115,7 @@ export default function PricingSection({ billingCycle, setBillingCycle, pricing,
                 <button
                   type="button"
                   aria-pressed={pricing.region === 'IN'}
-                  onClick={() =>
-                    setPricing((prev) =>
-                      prev
-                        ? {
-                            ...prev,
-                            region: 'IN',
-                            currency: 'INR',
-                            symbol: '₹',
-                            basic: { monthly: 499, annual: 375 },
-                            pro: { monthly: 749, annual: 525 },
-                          }
-                        : prev,
-                    )
-                  }
+                  onClick={() => setPricing(LANDING_PRICES.IN)}
                 >
                   INR
                 </button>
@@ -178,7 +130,7 @@ export default function PricingSection({ billingCycle, setBillingCycle, pricing,
               <h3>Free trial</h3>
               <p className="lwr-kind">Kick the tyres properly</p>
               <div className="lwr-price">
-                <b>$0</b>
+                <b>{rates.symbol}0</b>
                 <span>/30 days</span>
               </div>
               <ul className="lwr-feats">
@@ -200,12 +152,11 @@ export default function PricingSection({ billingCycle, setBillingCycle, pricing,
               <h3>Basic</h3>
               <p className="lwr-kind">Up to 50 screens</p>
               <div className="lwr-price">
-                <b>
-                  {pricing
-                    ? `${pricing.symbol}${billingCycle === 'monthly' ? pricing.basic.monthly : pricing.basic.annual}`
-                    : `$${billingCycle === 'monthly' ? '8' : '6'}`}
-                </b>
+                <b>{priceLabel(rates, rates.basic[billingCycle])}</b>
                 <span>/screen/mo</span>
+                {billingCycle === 'annual' && (
+                  <small>{priceLabel(rates, rates.basic.annual * 12)} per screen billed annually</small>
+                )}
               </div>
               <ul className="lwr-feats">
                 {BASIC_FEATURES.map((f) => (
@@ -227,12 +178,11 @@ export default function PricingSection({ billingCycle, setBillingCycle, pricing,
               <h3>Pro</h3>
               <p className="lwr-kind">Up to 100 screens</p>
               <div className="lwr-price">
-                <b style={{ color: 'var(--lw-forest)' }}>
-                  {pricing
-                    ? `${pricing.symbol}${billingCycle === 'monthly' ? pricing.pro.monthly : pricing.pro.annual}`
-                    : `$${billingCycle === 'monthly' ? '10' : '7'}`}
-                </b>
+                <b style={{ color: 'var(--lw-forest)' }}>{priceLabel(rates, rates.pro[billingCycle])}</b>
                 <span>/screen/mo</span>
+                {billingCycle === 'annual' && (
+                  <small>{priceLabel(rates, rates.pro.annual * 12)} per screen billed annually</small>
+                )}
               </div>
               <ul className="lwr-feats">
                 {PRO_FEATURES.map((f) => (

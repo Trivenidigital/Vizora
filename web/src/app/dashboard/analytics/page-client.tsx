@@ -284,7 +284,7 @@ export default function AnalyticsClient() {
  return (
  <div className="space-y-6">
  {/* Header */}
- <div className="flex items-center justify-between">
+ <div className="vz-page-heading flex items-center justify-between">
  <div>
  <h2 className="eh-dash-title font-sora text-2xl">
  Analytics

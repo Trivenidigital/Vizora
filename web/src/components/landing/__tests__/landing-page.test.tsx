@@ -3,30 +3,11 @@ import userEvent from '@testing-library/user-event';
 
 import Index from '@/app/page';
 
-/**
- * Behavioural invariants for the "Little Worlds" marketing homepage.
- *
- * `marketing-sections.test.tsx` pins what must NOT be published and what the
- * shared token scopes must keep; this file pins what the page must DO — that
- * every in-page link is a real anchor pointing at something that exists, that
- * the three interactive surfaces (place explorer, pricing, product tour)
- * report their own state, and that the claims audit stays applied.
- */
-
-jest.mock('next/image', () => ({
-  __esModule: true,
-  default: ({ src, alt, sizes, width, height }: Record<string, unknown>) => (
-    <img
-      src={String(src)}
-      alt={String(alt)}
-      data-sizes={String(sizes)}
-      width={Number(width)}
-      height={Number(height)}
-    />
-  ),
+jest.mock('../studio/scene', () => ({
+  stage: async () => {
+    throw new Error('WebGL unavailable');
+  },
 }));
-
-// jsdom implements neither of these; the page calls both on every anchor click.
 Element.prototype.scrollIntoView = jest.fn();
 
 // Every test here renders the entire homepage, several of them twice over a
@@ -38,28 +19,12 @@ const IN_PRICING = {
   region: 'IN',
   currency: 'INR',
   symbol: '₹',
-  basic: { monthly: 499, annual: 375 },
-  pro: { monthly: 749, annual: 525 },
+  basic: { monthly: 399, annual: 3799 / 12 },
+  pro: { monthly: 599, annual: 5799 / 12 },
   locale: 'en-IN',
 };
 
-/**
- * The price figure inside ONE plan card.
- *
- * These assertions used to query the whole document — `getByText('$8')` — which
- * made them silently wrong rather than failing when a price moved. $8 was Pro's
- * monthly price until the October rise and is Basic's now, so the assertion kept
- * passing while testing a different tier than it was written for. A figure is
- * only meaningful attached to the tier charging it.
- *
- * Scoped through markup the component already has: a unique `<h3>` per card and
- * the `.lwr-card` container. Nothing was added for the test's benefit, and if
- * either hook is renamed this fails loudly instead of matching the wrong element,
- * which is the whole point.
- */
-const planCard = (tier: string) =>
-  screen.getByRole('heading', { name: tier }).closest('.lwr-card') as HTMLElement;
-
+const planCard = (tier: string) => screen.getByRole('heading', { name: tier }).closest('article')!;
 const mockGeoPricing = () => {
   global.fetch = jest.fn().mockResolvedValue({
     ok: true,
@@ -72,30 +37,16 @@ beforeEach(() => {
   mockGeoPricing();
 });
 
-/**
- * The whole page is one render — nav, the CSS-3D diorama, four content
- * sections, pricing and the footer — so on a cold worker in a full-suite run it
- * can outlast the 1s default `findBy` window. The wait is generous for that
- * reason only; a genuine regression still fails, just later.
- */
-const WAIT = { timeout: 5000 };
-
-/**
- * Render and wait for the geo-pricing fetch to land. The currency group only
- * exists once it has, so awaiting it both settles the pending state update and
- * leaves every test looking at the same, fully-resolved page.
- */
 const renderPage = async () => {
   const utils = render(<Index />);
-  await screen.findByRole('group', { name: 'Currency' }, WAIT);
+  await screen.findByDisplayValue('INR');
   return utils;
 };
-
 describe('homepage composition', () => {
   it('mounts every narrated section under the page landmarks', async () => {
     const { container } = await renderPage();
 
-    for (const id of ['places', 'how-it-works', 'pricing', 'faq', 'start']) {
+    for (const id of ['schedule', 'setup', 'features', 'pricing', 'faq', 'start']) {
       expect(container.querySelector(`#${id}`)).toBeInTheDocument();
     }
 
@@ -109,8 +60,8 @@ describe('homepage composition', () => {
 
     const headings = screen.getAllByRole('heading', { level: 1 });
     expect(headings).toHaveLength(1);
-    expect(headings[0].textContent).toContain('Your world.');
-    expect(headings[0].textContent).toContain('Perfectly in sync.');
+    expect(headings[0].textContent).toContain('Manage every');
+    expect(headings[0].textContent).toContain('one place.');
   });
 
   it('every in-page anchor resolves, and the account routes stay reachable', async () => {
@@ -124,7 +75,7 @@ describe('homepage composition', () => {
       .filter((id) => !container.querySelector(`#${id}`));
     expect(dangling).toEqual([]);
 
-    const header = container.querySelector('nav')!;
+    const header = container.querySelector('header')!;
     expect(header.querySelector('a[href="/login"]')).toBeInTheDocument();
     expect(header.querySelector('a[href="/register"]')).toBeInTheDocument();
 
@@ -163,256 +114,111 @@ describe('homepage composition', () => {
   });
 });
 
-describe('hero place explorer', () => {
-  it('offers the three places the page narrates', async () => {
+describe('Studio preview', () => {
+  it.each(['Overview', 'Restaurant', 'Café', 'Grocery'])(
+    'shows the %s camera and its fallback',
+    async (label) => {
+      const user = userEvent.setup();
+      const { container } = await renderPage();
+      const camera = within(screen.getByRole('group', { name: 'Explore the 3D demo' })).getByRole(
+        'button',
+        { name: label },
+      );
+      await user.click(camera);
+      expect(camera).toHaveAttribute('aria-pressed', 'true');
+      expect(container.querySelector('.view')).toHaveAttribute(
+        'data-view',
+        camera.getAttribute('data-viewid'),
+      );
+      expect(container.querySelector('.static .poster')).toBeInTheDocument();
+    },
+  );
+  it.each([
+    ['Restaurants', 'Dinner', 'Dinner menu'],
+    ['Cafés', 'Afternoon', 'Bakery'],
+    ['Grocery stores', 'Weekend', 'Weekend deals'],
+  ])('switches the %s playlist', async (name, period, title) => {
+    const user = userEvent.setup();
+    const { container } = await renderPage();
+    await user.click(screen.getByRole('button', { name }));
+    const option = screen.getByRole('button', { name: new RegExp(period) });
+    await user.click(option);
+    expect(option).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('.screen h3')).toHaveTextContent(title);
+    expect(container.querySelector('.devices')).toHaveTextContent(title);
+  });
+  it('keeps each selection independently and labels sample content', async () => {
+    const user = userEvent.setup();
+    const { container } = await renderPage();
+    await user.click(screen.getByRole('button', { name: /Dinner/ }));
+    await user.click(screen.getByRole('button', { name: 'Cafés' }));
+    await user.click(screen.getByRole('button', { name: 'Restaurants' }));
+    expect(container.querySelector('.screen')).toHaveTextContent('Dinner menu');
+    expect(container.querySelector('#features')).toHaveTextContent('Sample data');
+  });
+  it('opens the right location from a solution link', async () => {
+    const user = userEvent.setup();
     await renderPage();
-
-    const group = screen.getByRole('group', { name: 'Explore a place' });
-    expect(within(group).getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
-      'Caféexplore',
-      'Hotelexplore',
-      'Retailexplore',
-    ]);
+    await user.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Cafés' }));
+    expect(window.location.hash).toBe('#schedule');
+    expect(screen.getByRole('button', { name: 'Cafés' })).toHaveAttribute('aria-pressed', 'true');
   });
-
-  it('hands the chosen place to the Places section and jumps to it', async () => {
+  it('simulates disconnection and recovery without calling the device API', async () => {
     const user = userEvent.setup();
     const { container } = await renderPage();
-
-    const group = screen.getByRole('group', { name: 'Explore a place' });
-    await user.click(within(group).getByRole('button', { name: /Retail/ }));
-
-    expect(window.location.hash).toBe('#places');
-
-    const places = container.querySelector('#places')!;
-    expect(within(places as HTMLElement).getByRole('button', { name: /Noble & Co\./ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await user.click(screen.getByRole('button', { name: 'Simulate an outage' }));
+    expect(container.querySelectorAll('.offline')).toHaveLength(1);
+    expect(container.querySelector('.latest')).toHaveTextContent('unconfirmed');
+    await user.click(screen.getByRole('button', { name: 'Reconnect café screen' }));
+    expect(container.querySelector('.offline')).toBeNull();
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
-});
-
-describe('your locations strip', () => {
-  const loc = (container: HTMLElement) =>
-    within(container.querySelector('#locations') as HTMLElement);
-
-  it('lists the three locations the page narrates', async () => {
-    const { container } = await renderPage();
-
-    expect(loc(container).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      'Riverside Café',
-      'Horizon Hotel',
-      'Noble & Co.',
-    ]);
-  });
-
-  it('View screens selects that place and jumps to the Places section', async () => {
+  it('collapses navigation after mobile selection and on Escape', async () => {
     const user = userEvent.setup();
-    const { container } = await renderPage();
-
-    const cards = loc(container).getAllByRole('button', { name: /View screens/ });
-    expect(cards).toHaveLength(3);
-    await user.click(cards[2]);
-
-    expect(window.location.hash).toBe('#places');
-    const places = container.querySelector('#places')!;
-    expect(
-      within(places as HTMLElement).getByRole('button', { name: /Noble & Co\./ }),
-    ).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  it('says the screens and figures are example content, so it cannot read as live data', async () => {
-    const { container } = await renderPage();
-
-    expect(container.querySelector('#locations')!.textContent).toContain(
-      'Illustrative workspace — the screens and figures shown are example content.',
-    );
-  });
-
-  it('counts agree with the Places section rather than contradicting it', async () => {
-    // Places shows three screens per location and "Now playing" on every one of
-    // them. A card claiming an offline screen would contradict that.
-    const { container } = await renderPage();
-
-    const text = container.querySelector('#locations')!.textContent ?? '';
-    expect(text.match(/3 screens online/g)).toHaveLength(3);
-    expect(text.match(/0 offline/g)).toHaveLength(3);
-  });
-});
-
-describe('hero world slots', () => {
-  it('renders each delivered world image without duplicating its CSS fallback', async () => {
-    const { container } = await renderPage();
-
-    expect(container.querySelectorAll('.lw-hero-stage img')).toHaveLength(3);
-    expect(container.querySelectorAll('.lw-hero-stage .lws-v')).toHaveLength(0);
-    expect(container.querySelectorAll('.lw-slot')).toHaveLength(3);
-  });
-});
-
-describe('places explorer', () => {
-  const placesSection = (container: HTMLElement) =>
-    within(container.querySelector('#places') as HTMLElement);
-
-  it('resets to the first screen of a newly picked location and previews it', async () => {
-    const user = userEvent.setup();
-    const { container } = await renderPage();
-    const places = placesSection(container);
-
-    await user.click(places.getByRole('button', { name: /Horizon Hotel/ }));
-
-    expect(places.getByRole('button', { name: /Horizon Hotel/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(places.getByRole('button', { name: /Riverside Café/ })).toHaveAttribute('aria-pressed', 'false');
-    expect(places.getByRole('button', { name: /Lobby welcome/ })).toHaveAttribute('aria-pressed', 'true');
-
-    expect(container.querySelector('.lwp-preview')!.textContent).toContain('Welcome');
-  });
-
-  it('previews the screen that was picked, with its schedule', async () => {
-    const user = userEvent.setup();
-    const { container } = await renderPage();
-    const places = placesSection(container);
-
-    await user.click(places.getByRole('button', { name: /Horizon Hotel/ }));
-    await user.click(places.getByRole('button', { name: /Events board/ }));
-
-    expect(places.getByRole('button', { name: /Events board/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(places.getByRole('button', { name: /Lobby welcome/ })).toHaveAttribute('aria-pressed', 'false');
-
-    const preview = container.querySelector('.lwp-preview')!;
-    expect(preview.textContent).toContain('Today’s events');
-
-    const rows = Array.from(preview.querySelectorAll('.lwp-sched-row')).map((r) => r.textContent);
-    expect(rows).toEqual(['08:00Today’s events', '20:00Tomorrow preview']);
-  });
-
-  it('resets the screen even when the place changes from the HERO, across a colliding id', async () => {
-    // "window" is a screen id in BOTH retail and café. A hero-driven place
-    // change arrives as a prop (never through the in-panel pick handler), so
-    // without the render-time reset the stale retail selection would resolve
-    // against café's own "window" screen instead of its first one.
-    const user = userEvent.setup();
-    const { container } = await renderPage();
-    const places = placesSection(container);
-
-    await user.click(places.getByRole('button', { name: /Noble & Co\./ }));
-    await user.click(places.getByRole('button', { name: /Window portrait/ }));
-    expect(places.getByRole('button', { name: /Window portrait/ })).toHaveAttribute('aria-pressed', 'true');
-
-    const heroGroup = screen.getByRole('group', { name: 'Explore a place' });
-    await user.click(within(heroGroup).getByRole('button', { name: /Café/ }));
-
-    expect(places.getByRole('button', { name: /Menu board/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(places.getByRole('button', { name: /Window board/ })).toHaveAttribute('aria-pressed', 'false');
-    expect(container.querySelector('.lwp-preview')!.textContent).toContain('Morning Menu');
-  });
-
-  it('labels the workspace as synthetic, so it cannot read as customer telemetry', async () => {
     await renderPage();
-    expect(
-      screen.getByText(/Illustrative workspace — synthetic example data/i),
-    ).toBeInTheDocument();
-  });
-});
-
-describe('geo-aware pricing', () => {
-  it('renders the fetched region and keeps the currency and cycle toggles in sync', async () => {
-    const user = userEvent.setup();
-    render(<Index />);
-
-    // Pro monthly. Scoped, so it cannot drift onto Basic the next time a price moves.
-    expect(await screen.findByText('₹749', undefined, WAIT)).toBeInTheDocument();
-    expect(within(planCard('Pro')).getByText('₹749')).toBeInTheDocument();
-    expect(within(planCard('Basic')).getByText('₹499')).toBeInTheDocument();
-
-    const monthly = screen.getByRole('button', { name: /^Monthly$/ });
-    const annual = screen.getByRole('button', { name: /Annual/ });
-    expect(monthly).toHaveAttribute('aria-pressed', 'true');
-    expect(annual).toHaveAttribute('aria-pressed', 'false');
-
-    await user.click(annual);
-    expect(within(planCard('Pro')).getByText('₹525')).toBeInTheDocument();
-    expect(within(planCard('Basic')).getByText('₹375')).toBeInTheDocument();
-    expect(monthly).toHaveAttribute('aria-pressed', 'false');
-    expect(annual).toHaveAttribute('aria-pressed', 'true');
-
-    await user.click(screen.getByRole('button', { name: 'USD' }));
-    expect(within(planCard('Basic')).getByText('$6')).toBeInTheDocument();
-    expect(within(planCard('Pro')).getByText('$7')).toBeInTheDocument();
-
-    await user.click(monthly);
-    expect(within(planCard('Basic')).getByText('$8')).toBeInTheDocument();
-    expect(within(planCard('Pro')).getByText('$10')).toBeInTheDocument();
-  });
-
-  it('falls back to US pricing when the geo lookup fails', async () => {
-    global.fetch = jest.fn().mockRejectedValue(new Error('offline')) as unknown as typeof fetch;
-    render(<Index />);
-
-    // The currency group only renders once `pricing` is populated, so awaiting
-    // it proves the catch branch ran rather than that the render-time default
-    // happens to print the same number.
-    expect(await screen.findByRole('group', { name: 'Currency' }, WAIT)).toBeInTheDocument();
-    expect(screen.getByText('$8')).toBeInTheDocument();
-  });
-});
-
-describe('mobile menu', () => {
-  it('reports its state, closes on selection and closes on Escape', async () => {
-    const user = userEvent.setup();
-    const { container } = await renderPage();
-
-    const burger = screen.getByRole('button', { name: 'Open menu' });
-    expect(burger).toHaveAttribute('aria-expanded', 'false');
-    expect(burger).toHaveAttribute('aria-controls', 'mobile-menu');
-    expect(container.querySelector('#mobile-menu')).not.toBeInTheDocument();
-
-    await user.click(burger);
-    const menu = container.querySelector('#mobile-menu');
-    expect(menu).toBeInTheDocument();
-    expect(burger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: 'Close menu' })).toBe(burger);
-
-    await user.click(within(menu as HTMLElement).getByRole('link', { name: 'Places' }));
-    expect(container.querySelector('#mobile-menu')).not.toBeInTheDocument();
-
-    await user.click(burger);
-    expect(container.querySelector('#mobile-menu')).toBeInTheDocument();
+    const button = screen.getByLabelText('Toggle navigation');
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
     await user.keyboard('{Escape}');
-    expect(container.querySelector('#mobile-menu')).not.toBeInTheDocument();
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await user.click(button);
+    await user.click(within(screen.getByRole('navigation')).getByText('Pricing'));
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+  it('expands the explanation of offline playback', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    const q = screen.getByText('What if a screen goes offline?');
+    await user.click(q);
+    expect(q.closest('details')).toHaveAttribute('open');
+    expect(q.closest('details')).toHaveTextContent('cached');
   });
 });
-
-describe('FAQ accordion', () => {
-  it('pairs aria-expanded on the question with the answer it controls', async () => {
+describe('region and billing', () => {
+  it('shows current monthly and annual charges in both currencies', async () => {
     const user = userEvent.setup();
-    const { container } = await renderPage();
-
-    const faq = container.querySelector('#faq')!;
-    const question = within(faq as HTMLElement).getAllByRole('button')[0];
-    const answer = container.querySelector(`#${CSS.escape(question.getAttribute('aria-controls')!)}`)!;
-
-    expect(question).toHaveAttribute('aria-expanded', 'false');
-    expect(answer).toHaveAttribute('aria-hidden', 'true');
-
-    await user.click(question);
-    expect(question).toHaveAttribute('aria-expanded', 'true');
-    expect(answer).toHaveAttribute('aria-hidden', 'false');
+    await renderPage();
+    expect(planCard('Basic')).toHaveTextContent('₹399');
+    expect(planCard('Pro')).toHaveTextContent('₹599');
+    await user.click(screen.getByRole('button', { name: 'Annual' }));
+    expect(planCard('Basic')).toHaveTextContent('₹3,799 billed annually');
+    expect(planCard('Pro')).toHaveTextContent('₹5,799 billed annually');
+    await user.selectOptions(screen.getByLabelText('Currency'), 'USD');
+    expect(planCard('Basic')).toHaveTextContent('$60 billed annually');
+    expect(planCard('Pro')).toHaveTextContent('$6.67');
+    expect(planCard('Pro')).toHaveTextContent('$80 billed annually');
+    await user.click(screen.getByRole('button', { name: 'Monthly' }));
+    expect(planCard('Basic')).toHaveTextContent('$6');
+    expect(planCard('Pro')).toHaveTextContent('$8');
   });
-
-  it('answers the offline question honestly — cached playback, not a promise of uptime', async () => {
-    const user = userEvent.setup();
-    const { container } = await renderPage();
-
-    const faq = container.querySelector('#faq')!;
-    const question = within(faq as HTMLElement).getByRole('button', { name: /loses its connection/i });
-    await user.click(question);
-
-    const answer = container.querySelector(`#${CSS.escape(question.getAttribute('aria-controls')!)}`)!;
-    expect(answer.textContent).toContain('keeps playing');
+  it('offers US rates when geolocation fails', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error('offline'));
+    render(<Index />);
+    expect(await screen.findByDisplayValue('USD')).toBeVisible();
+    expect(planCard('Basic')).toHaveTextContent('$6');
+    expect(planCard('Pro')).toHaveTextContent('$8');
   });
 });
-
 describe('landmarks', () => {
   it('names every section on the page', async () => {
     const { container } = await renderPage();

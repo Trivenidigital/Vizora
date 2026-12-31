@@ -33,6 +33,15 @@ describe('usePairing', () => {
     jest.restoreAllMocks();
   });
 
+  it('renders one usable code across repeated development mounts', async () => {
+    const { result } = renderHook(() => usePairing(), { reactStrictMode: true });
+    await act(async () => {
+      await Promise.all([result.current.requestPairingCode(), result.current.requestPairingCode()]);
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(result.current.pairingCode).toBe('ABC123');
+  });
+
   it('polls pairing status slowly enough to stay under the endpoint throttle', async () => {
     const { result } = renderHook(() => usePairing());
 

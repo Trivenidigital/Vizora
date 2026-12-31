@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { apiClient } from '@/lib/api';
 import { loginSchema } from '@/lib/validation';
 import { z } from 'zod';
-import ValuePanel from '@/components/auth/ValuePanel';
+import ValuePanel, { AuthLogo } from '@/components/auth/ValuePanel';
 import FormField from '@/components/auth/FormField';
 import PasswordInput from '@/components/auth/PasswordInput';
 import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
@@ -114,10 +114,10 @@ export default function LoginContent() {
   if (mfaChallengeToken) {
     return (
       <div className="min-h-screen flex bg-[var(--background)]">
-        <div className="hidden md:flex md:w-[35%] lg:w-[38%]">
+        <div className="hidden md:flex md:w-[46%]">
           <ValuePanel variant="login" />
         </div>
-        <div className="flex-1 flex flex-col justify-center lg:justify-start px-6 py-8 sm:px-10 lg:pl-6 lg:pr-10 lg:pt-28 xl:pl-8 xl:pr-14">
+        <div className="vz-form-pane">
           <MfaChallengeForm
             challengeToken={mfaChallengeToken}
             onSuccess={() => {
@@ -133,11 +133,11 @@ export default function LoginContent() {
   if (mfaEnrollmentToken) {
     return (
       <div className="min-h-screen flex bg-[var(--background)]">
-        <div className="hidden md:flex md:w-[35%] lg:w-[38%]">
+        <div className="hidden md:flex md:w-[46%]">
           <ValuePanel variant="login" />
         </div>
-        <div className="flex-1 flex flex-col justify-center lg:justify-start px-6 py-8 sm:px-10 lg:pl-6 lg:pr-10 lg:pt-28 xl:pl-8 xl:pr-14">
-          <div className="w-full max-w-md lg:max-w-2xl mx-auto md:mx-0">
+        <div className="vz-form-pane">
+          <div className="w-full">
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--foreground)] eh-heading mb-2">
               Two-factor authentication required
             </h1>
@@ -159,26 +159,14 @@ export default function LoginContent() {
   return (
     <div className="min-h-screen flex bg-[var(--background)]">
       {/* Left — Value Proposition */}
-      <div className="hidden md:flex md:w-[35%] lg:w-[38%]">
+      <div className="hidden md:flex md:w-[46%]">
         <ValuePanel variant="login" />
       </div>
 
       {/* Right — Login Form */}
-      <div className="flex-1 flex flex-col justify-center lg:justify-start px-6 py-8 sm:px-10 lg:pl-6 lg:pr-10 lg:pt-28 xl:pl-8 xl:pr-14">
-        {/* Mobile-only compact trust banner */}
-        <div className="md:hidden mb-8">
-          <div className="flex items-center gap-2.5 mb-4">
-            <div className="w-7 h-7 rounded-lg bg-[var(--primary)] flex items-center justify-center">
-              <span className="text-[var(--primary-contrast)] font-bold text-xs font-mono">V</span>
-            </div>
-            <span className="text-[var(--foreground)] font-semibold text-sm">Vizora</span>
-          </div>
-          <p className="text-[var(--foreground-tertiary)] text-sm">
-            Welcome back to your display management platform.
-          </p>
-        </div>
-
-        <div className="w-full max-w-md lg:max-w-2xl mx-auto md:mx-0">
+      <div className="vz-form-pane">
+        <div className="md:hidden mb-8"><AuthLogo /></div>
+        <div className="w-full">
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--foreground)] eh-heading mb-2">
             Log in to Vizora
           </h1>
@@ -286,7 +274,7 @@ export default function LoginContent() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full sm:w-auto sm:min-w-[220px] sm:mx-auto sm:block eh-btn-neon py-3 sm:px-12 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:transform-none disabled:hover:shadow-none auth-field-enter auth-field-enter-4"
+              className="w-full eh-btn-neon py-3 sm:px-12 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:transform-none disabled:hover:shadow-none auth-field-enter auth-field-enter-4"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -302,6 +290,7 @@ export default function LoginContent() {
             </button>
           </form>
 
+          {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && (<>
           {/* Divider */}
           <div className="relative mt-5 lg:mt-4">
             <div className="absolute inset-0 flex items-center">
@@ -316,6 +305,7 @@ export default function LoginContent() {
           <div className="mt-4 lg:mt-3">
             <GoogleSignInButton onSuccess={handleGoogleLogin} text="signin_with" />
           </div>
+          </>)}
 
           {/* Trust signals */}
           <div className="flex items-center justify-center gap-4 mt-4 lg:mt-3 text-[10px] text-[var(--foreground-tertiary)]">

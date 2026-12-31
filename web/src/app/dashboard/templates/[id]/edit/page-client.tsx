@@ -188,7 +188,7 @@ export default function EditPageClient({ templateId }: EditPageClientProps) {
 
   if (authLoading || loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[var(--background)]">
+      <div className="vz-editor flex h-screen items-center justify-center bg-[var(--background)]">
         <div className="flex flex-col items-center gap-3">
           <svg
             className="h-8 w-8 animate-spin text-[var(--success-ink)]"
@@ -218,7 +218,7 @@ export default function EditPageClient({ templateId }: EditPageClientProps) {
 
   if (!canEditTemplate) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[var(--background)]">
+      <div className="vz-editor flex h-screen items-center justify-center bg-[var(--background)]">
         <div className="max-w-sm text-center">
           <p className="text-sm font-semibold text-[var(--foreground-tertiary)]">Template editing is not available</p>
           <p className="mt-2 text-sm text-[var(--foreground-tertiary)]">
@@ -237,7 +237,7 @@ export default function EditPageClient({ templateId }: EditPageClientProps) {
 
   if (!previewHtml) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[var(--background)]">
+      <div className="vz-editor flex h-screen items-center justify-center bg-[var(--background)]">
         <div className="text-center">
           <p className="text-[var(--foreground-tertiary)]">No template preview available</p>
           <button
@@ -274,7 +274,7 @@ export default function EditPageClient({ templateId }: EditPageClientProps) {
    */
 
   return (
-    <div className="flex h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
+    <div className="vz-editor flex h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
       {/* ── Toolbar ──────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3">
         {/* Left: back + name */}

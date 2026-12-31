@@ -1,4 +1,5 @@
 import './globals.css';
+import './workspace.css';
 import { Sora, DM_Sans, JetBrains_Mono, Fraunces } from 'next/font/google';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { CustomizationProvider } from '@/components/providers/CustomizationProvider';
@@ -35,7 +36,7 @@ export const metadata = {
     template: '%s | Vizora',
   },
   description:
-    'Create and schedule content, organize playlists, and manage every signage screen across your locations — cafés, hotels, retail and more — from one dashboard.',
+    'Manage digital menus, offers and playlists for restaurants, cafés and grocery stores. Monitor screens across locations from one dashboard.',
   icons: {
     icon: '/favicon.ico',
   },

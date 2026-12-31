@@ -706,7 +706,7 @@ export default function SchedulesClient() {
  return (
  <div className="space-y-6">
  {/* Header */}
- <div className="flex justify-between items-center">
+ <div className="vz-page-heading flex justify-between items-center">
  <div>
  <h2 className="eh-dash-title font-sora text-2xl">Schedules</h2>
  <p className="mt-2 text-[var(--foreground-secondary)]">

@@ -31,6 +31,8 @@ describe('PromotionsService', () => {
   };
 
   beforeEach(() => {
+    // Keep the default clock inside the fixture's active window for validation and redemption.
+    jest.useFakeTimers({ now: new Date('2026-06-15T12:00:00Z') });
     mockDb = {
       promotion: {
         findMany: jest.fn(),
@@ -55,6 +57,10 @@ describe('PromotionsService', () => {
     };
 
     service = new PromotionsService(mockDb as DatabaseService);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   it('should be defined', () => {
@@ -277,10 +283,8 @@ describe('PromotionsService', () => {
     });
 
     it('should return invalid for expired promotion', async () => {
-      mockDb.promotion.findUnique.mockResolvedValue({
-        ...mockPromotion,
-        expiresAt: new Date('2020-01-01'),
-      });
+      jest.setSystemTime(mockPromotion.expiresAt.getTime() + 1);
+      mockDb.promotion.findUnique.mockResolvedValue(mockPromotion);
 
       const result = await service.validate('LAUNCH50');
 
@@ -289,10 +293,8 @@ describe('PromotionsService', () => {
     });
 
     it('should return invalid for promotion not yet started', async () => {
-      mockDb.promotion.findUnique.mockResolvedValue({
-        ...mockPromotion,
-        startsAt: new Date('2099-01-01'),
-      });
+      jest.setSystemTime(mockPromotion.startsAt.getTime() - 1);
+      mockDb.promotion.findUnique.mockResolvedValue(mockPromotion);
 
       const result = await service.validate('LAUNCH50');
 

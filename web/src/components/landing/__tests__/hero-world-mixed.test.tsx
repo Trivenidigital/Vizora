@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 
-import Index from '@/app/page';
+import WorldExplorerFixture from '../WorldExplorerFixture';
 
 /**
  * Mixed mode: the hotel as a delivered render, cafe and retail still in CSS.
@@ -36,7 +36,7 @@ Element.prototype.scrollIntoView = jest.fn();
 jest.setTimeout(15000);
 
 const renderPage = async () => {
-  const utils = render(<Index />);
+  const utils = render(<WorldExplorerFixture />);
   await screen.findByRole('heading', { level: 1 });
   return utils;
 };
